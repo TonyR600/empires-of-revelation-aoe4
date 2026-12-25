@@ -1,0 +1,103 @@
+-- Punkte wie in docs/spielen.md: 10 abgelieferte Rohstoffe 1, Einheit 5,
+-- fertiges Gebäude 10, besiegte Einheit 10, zerstörtes Gebäude 20, Aufstieg 100.
+
+function EOR_ResetScore(p)
+	p.score = {gathered = 0, units = 0, buildings = 0, kills = 0, razed = 0, age = 0}
+	p.counted = {}
+end
+
+function EOR_ScoreStart(p)
+	p.counted = {}
+	p.known = {}
+	for _, s in ipairs(p.squads) do
+		p.counted["s" .. s.id] = true
+		p.known[s.id] = true
+	end
+	for _, b in ipairs(p.buildings) do
+		p.counted["e" .. b.id] = true
+	end
+	for _, res in ipairs(EOR_RES) do
+		p.seen[res] = Player_GetResource(p.id, EOR_ResType(res))
+	end
+end
+
+function EOR_Points(p)
+	local s = p.score
+	return math.floor(s.gathered / 10) + 5 * s.units + 10 * s.buildings + 10 * s.kills + 20 * s.razed + 100 * s.age
+end
+
+-- Abgeliefertes wird am Zuwachs der Vorräte gemessen. Fällt eine Ausgabe in
+-- dieselbe Sekunde, geht der Zuwachs dieser Sekunde verloren.
+function EOR_ScoreTick(p)
+	for _, res in ipairs(EOR_RES) do
+		local have = Player_GetResource(p.id, EOR_ResType(res))
+		if have > (p.seen[res] or have) then
+			p.score.gathered = p.score.gathered + have - p.seen[res]
+		end
+		p.seen[res] = have
+	end
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil and not p.counted["s" .. s.id] then
+			p.counted["s" .. s.id] = true
+			p.score.units = p.score.units + 1
+		end
+	end
+	for _, b in ipairs(p.buildings) do
+		if b.done and not p.counted["e" .. b.id] then
+			p.counted["e" .. b.id] = true
+			p.score.buildings = p.score.buildings + 1
+		end
+	end
+end
+
+-- Die Doku nennt die Felder der Ereignisse nicht. Belegt aus einem
+-- veröffentlichten Mod ist victimOwner, für den Angreifer gibt es Ersatzwege.
+function EOR_SeatOf(value)
+	for _, p in ipairs(EOR.players) do
+		if p.id == value then
+			return p
+		end
+	end
+	return nil
+end
+
+function EOR_Killer(context)
+	local seat = EOR_SeatOf(context.killerOwner)
+	if seat == nil and context.killer ~= nil then
+		seat = EOR_SeatOf(EOR_Try("Angreifer", Util_GetPlayerOwner, context.killer))
+	end
+	return seat
+end
+
+function EOR_OnEntityKilled(context)
+	local victim = context.victim
+	if victim == nil or EOR.over or not Entity_IsBuilding(victim) then
+		return
+	end
+	local killer, owner = EOR_Killer(context), EOR_SeatOf(context.victimOwner)
+	if killer ~= nil and owner ~= nil and killer ~= owner then
+		killer.score.razed = killer.score.razed + 1
+	end
+end
+
+function EOR_OnSquadKilled(context)
+	local killer, owner = EOR_Killer(context), EOR_SeatOf(context.victimOwner)
+	if killer ~= nil and owner ~= nil and killer ~= owner and not EOR.over then
+		killer.score.kills = killer.score.kills + 1
+	end
+end
+
+function EOR_Ranking()
+	local list = {}
+	for _, p in ipairs(EOR.players) do
+		table.insert(list, p)
+	end
+	table.sort(list, function(a, b)
+		local x, y = EOR_Points(a), EOR_Points(b)
+		if x == y then
+			return a.index < b.index
+		end
+		return x > y
+	end)
+	return list
+end

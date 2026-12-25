@@ -1,0 +1,86 @@
+-- Arbeiter verteilen: + schickt einen Arbeiter mehr zu einem Rohstoff, − zieht
+-- einen ab, mit Umschalt fünf. Läuft nur beim klickenden Spieler. Die Befehle
+-- (LocalCommand_*) reisen wie jeder Rechtsklick durch das Spiel.
+
+function EOR_WorkerCount(p, res)
+	return Player_GetNumGatheringSquads(p.id, EOR_ResType(res))
+end
+
+function EOR_Villagers(p)
+	local list = {}
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil and s.unit.line == "villager" and Squad_IsValid(s.id) then
+			table.insert(list, s.squad)
+		end
+	end
+	return list
+end
+
+-- Erst Untätige, dann Leute vom Rohstoff mit den meisten Arbeitern.
+function EOR_PickWorker(p, res, taken)
+	local villagers = EOR_Villagers(p)
+	for _, squad in ipairs(villagers) do
+		if not taken[Squad_GetID(squad)] and Squad_IsIdle(squad) then
+			return squad
+		end
+	end
+	local from, most = nil, 0
+	for _, other in ipairs(EOR_RES) do
+		if other ~= res and EOR_WorkerCount(p, other) > most then
+			from, most = other, EOR_WorkerCount(p, other)
+		end
+	end
+	if from == nil then
+		return nil
+	end
+	for _, squad in ipairs(villagers) do
+		if not taken[Squad_GetID(squad)] and Squad_IsGatheringResourceType(squad, EOR_ResType(from)) then
+			return squad
+		end
+	end
+	return nil
+end
+
+function EOR_MoreWorkers(p, res, count)
+	local taken = {}
+	for i = 1, count do
+		local squad = EOR_PickWorker(p, res, taken)
+		if squad == nil then
+			return
+		end
+		taken[Squad_GetID(squad)] = true
+		-- Erst nah beim Arbeiter suchen, dann rund um das Dorf.
+		local villager = BP_GetEntityBlueprint("unit_villager_1_" .. p.realm)
+		local found = Misc_FindDepositsOfTypeCloseToPosition(EOR_ResType(res), villager, Squad_GetPosition(squad), 40)
+		if found == nil or EGroup_CountSpawned(found) == 0 then
+			found = Misc_FindDepositsOfTypeCloseToPosition(EOR_ResType(res), villager, Player_GetStartingPosition(p.id), 90)
+		end
+		local size = found ~= nil and EGroup_CountSpawned(found) or 0
+		if size == 0 then
+			EOR_Say(p.index, EOR_Text("ui.msg_worker_none"))
+			return
+		end
+		local group = SGroup_CreateIfNotFound("sg_eor_worker")
+		SGroup_Clear(group)
+		SGroup_Add(group, squad)
+		local target = EGroup_CreateIfNotFound("eg_eor_source")
+		EGroup_Clear(target)
+		EGroup_Add(target, EGroup_GetSpawnedEntityAt(found, (i - 1) % math.min(size, 3) + 1))
+		LocalCommand_SquadEntity(p.id, group, SCMD_Gather, target, false)
+	end
+end
+
+function EOR_FewerWorkers(p, res, count)
+	local group = SGroup_CreateIfNotFound("sg_eor_worker")
+	SGroup_Clear(group)
+	local left = count
+	for _, squad in ipairs(EOR_Villagers(p)) do
+		if left > 0 and Squad_IsGatheringResourceType(squad, EOR_ResType(res)) then
+			SGroup_Add(group, squad)
+			left = left - 1
+		end
+	end
+	if left < count then
+		LocalCommand_Squad(p.id, group, SCMD_Stop, false)
+	end
+end

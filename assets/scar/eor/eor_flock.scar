@@ -1,0 +1,54 @@
+-- Zucht am Dorfzentrum. Hühner gibt es in AoE4 nicht, die Rolle übernehmen
+-- Schafe. Ein Schaf ersetzt etwa drei Hühner (35 Nahrung alle 90 s), daher
+-- wächst die Herde langsamer. Annahme: 100 Nahrung je Schaf.
+
+EOR_FLOCK = {start = 2, limit = 4, brood = 257, reach = 25, bp = "gaia_herdable_sheep"}
+
+function EOR_AddSheep(p, pos)
+	local group = SGroup_CreateUnique("sg_eor_flock")
+	UnitEntry_DeploySquads(p.id, group, {{sbp = BP_GetSquadBlueprint(EOR_FLOCK.bp), numSquads = 1}}, pos)
+end
+
+function EOR_FlockPlace(p)
+	for _, b in ipairs(p.buildings) do
+		if b.key == "town_center" and b.done and Entity_IsValid(b.id) then
+			local pos = Entity_GetPosition(b.entity)
+			return pos, Util_ScarPos(pos.x + 12, pos.z)
+		end
+	end
+	return nil
+end
+
+function EOR_StartFlock(p)
+	local _, spot = EOR_FlockPlace(p)
+	if spot == nil then
+		return
+	end
+	for _ = 1, EOR_FLOCK.start do
+		EOR_Try("Herde", EOR_AddSheep, p, spot)
+	end
+end
+
+-- Solange ein Paar am Dorfzentrum lebt, kommt Nachwuchs.
+function EOR_FlockTick(p)
+	local center, spot = EOR_FlockPlace(p)
+	if center == nil or p.scripted then
+		return
+	end
+	local herd = 0
+	for _, s in ipairs(p.squads) do
+		if s.bp == EOR_FLOCK.bp and Squad_IsValid(s.id) and EOR_Distance(Squad_GetPosition(s.squad), center) < EOR_FLOCK.reach then
+			herd = herd + 1
+		end
+	end
+	local time = World_GetGameTime()
+	if herd < 2 or herd >= EOR_FLOCK.limit then
+		p.brood = nil
+	elseif p.brood == nil then
+		p.brood = time + EOR_FLOCK.brood
+	elseif time >= p.brood then
+		p.brood = time + EOR_FLOCK.brood
+		EOR_Try("Nachwuchs", EOR_AddSheep, p, spot)
+		EOR_Say(p.index, EOR_Text("ui.msg_brood"), center)
+	end
+end

@@ -1,0 +1,2 @@
+-- Kennung des Mods ohne Bindestriche, klein geschrieben. tools/install.ps1 trägt sie ein.
+EOR_GUID = "00000000000000000000000000000000"

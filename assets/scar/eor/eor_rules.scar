@@ -1,0 +1,487 @@
+-- Namen, Werte, Start, Zeitalter und Sieg.
+
+EOR_AGES = {"dark_age", "feudal_age", "castle_age", "imperial_age"}
+EOR_RPS_LINES = {villager = true, spearman = true, archer = true, horseman = true, ram = true, trebuchet = true}
+-- Gibt es in AoE4, aber nicht bei uns.
+EOR_FOREIGN = {"building_econ_market_control_", "building_unit_religious_control_", "building_unit_naval_"}
+
+-- Wahrzeichen und Weltwunder je Volk. Sie entfallen, weil im Dorfzentrum aufgestiegen wird.
+EOR_LANDMARKS = {
+	eng = {
+		"building_landmark_age1_westminster_abbey_eng",
+		"building_landmark_age1_westminster_hall_eng",
+		"building_landmark_age1_westminster_hall_hidden_eng",
+		"building_landmark_age2_westminster_palace_eng",
+		"building_landmark_age2_white_tower_eng",
+		"building_landmark_age3_whitehall_palace_eng",
+		"building_landmark_age3_windsor_castle_eng",
+		"building_wonder_age4_canterbury_cathedral_eng",
+	},
+	fre = {
+		"building_landmark_age1_casernes_centrales_fre",
+		"building_landmark_age1_chamber_of_commerce_fre",
+		"building_landmark_age2_guild_hall_fre",
+		"building_landmark_age2_la_chateau_rouge_fre",
+		"building_landmark_age3_ecole_de_poudre_a_canon_fre",
+		"building_landmark_age3_le_grande_university_fre",
+		"building_wonder_age4_la_grande_cathedral_fre",
+	},
+	hre = {
+		"building_landmark_age1_imperial_palace_of_paderborn_hre",
+		"building_landmark_age1_palantine_chapel_hre",
+		"building_landmark_age2_bamberg_cathedral_hre",
+		"building_landmark_age2_nuremberg_castle_hre",
+		"building_landmark_age3_eltz_castle_hre",
+		"building_landmark_age3_hohenzollern_castle_hre",
+		"building_wonder_age4_glucksburg_castle_hre",
+	},
+	byz = {
+		"building_landmark_age1_hippodrome_byz",
+		"building_landmark_age1_winery_byz",
+		"building_landmark_age2_cistern_byz",
+		"building_landmark_age2_galata_tower_byz",
+		"building_landmark_age3_eastern_merc_house_byz",
+		"building_landmark_age3_western_merc_house_byz",
+		"building_wonder_age4_hagia_sophia_byz",
+	},
+}
+
+function EOR_RenameAll()
+	for _, realm in ipairs({"eng", "fre", "hre", "byz"}) do
+		for _, unit in ipairs(EOR_UNITS[realm]) do
+			EOR_Try("Name " .. unit.bp, EOR_Rename, BP_GetSquadBlueprint, unit.bp, unit.name)
+		end
+		for _, building in ipairs(EOR_BUILDINGS) do
+			local bp = EOR_BuildPlan(building.bp, realm)
+			EOR_Try("Name " .. bp, EOR_Rename, BP_GetEntityBlueprint, bp, building.name)
+		end
+	end
+end
+
+function EOR_Rename(find, bp, key)
+	UI_OverrideUIProperty(find(bp), "screen_name", "$" .. EOR_GUID .. ":" .. EOR_TEXT[key])
+end
+
+-- -------------------------------------------------------------------- Kosten
+
+function EOR_ApplyCost(p, bp, now, target)
+	for _, res in ipairs(EOR_RES) do
+		local change = (target[res] or 0) - (now[res] or 0)
+		if change ~= 0 then
+			Modify_EntityCost(p.id, bp, EOR_ResType(res), change, MUT_Addition)
+		end
+	end
+end
+
+function EOR_ApplyStage(p, unit)
+	local stages = EOR_STAGES[unit.line]
+	local stage = stages and stages[unit.stage]
+	if unit.upgrade == nil or stage == nil then
+		return
+	end
+	local upgrade = BP_GetUpgradeBlueprint(unit.upgrade)
+	local now = Player_GetUpgradeBPCost(p.id, upgrade)
+	for _, res in ipairs(EOR_RES) do
+		local change = (stage[res] or 0) - (now[res] or 0)
+		if change ~= 0 then
+			Modify_UpgradeCost(p.id, upgrade, EOR_ResType(res), change, MUT_Addition)
+		end
+	end
+	local seconds = Player_GetUpgradeTimeCost(upgrade)
+	if seconds > 0 then
+		Modify_UpgradeBuildTime(p.id, upgrade, stage.time / seconds)
+	end
+end
+
+function EOR_LineTime(p, line)
+	local realm = EOR_REALMS[p.realm]
+	if line == realm.fast then
+		return realm.fast_time
+	end
+	return EOR_LINES[line].time
+end
+
+function EOR_ApplyUnit(p, unit)
+	local sbp = BP_GetSquadBlueprint(unit.bp)
+	EOR_ApplyCost(p, unit.bp, Player_GetSquadBPCost(p.id, sbp), EOR_LINES[unit.line].cost)
+end
+
+function EOR_ApplyUnitTime(p, unit)
+	local seconds = BP_GetEntityBPBuildTime(BP_GetEntityBlueprint(unit.bp))
+	if seconds > 0 then
+		Modify_EntityBuildTime(p.id, unit.bp, EOR_LineTime(p, unit.line) / seconds)
+	end
+end
+
+function EOR_ApplyBuilding(p, building)
+	local bp = EOR_BuildPlan(building.bp, p.realm)
+	local ebp = BP_GetEntityBlueprint(bp)
+	EOR_ApplyCost(p, bp, Player_GetEntityBPCost(p.id, ebp), building.cost)
+	local seconds = BP_GetEntityBPBuildTime(ebp)
+	if seconds > 0 then
+		Modify_EntityBuildTime(p.id, bp, building.time / seconds)
+	end
+end
+
+function EOR_ApplyRealm(p)
+	if p.realm == nil then
+		EOR_Say(p.index, EOR_Text("ui.msg_no_realm"))
+		return
+	end
+	for _, unit in ipairs(EOR_UNITS[p.realm]) do
+		EOR_Try("Kosten " .. unit.bp, EOR_ApplyUnit, p, unit)
+		EOR_Try("Zeit " .. unit.bp, EOR_ApplyUnitTime, p, unit)
+		EOR_Try("Stufe " .. unit.bp, EOR_ApplyStage, p, unit)
+	end
+	for _, building in ipairs(EOR_BUILDINGS) do
+		EOR_Try("Gebäude " .. building.bp, EOR_ApplyBuilding, p, building)
+	end
+	local villager = "unit_villager_1_" .. p.realm
+	for _, res in ipairs(EOR_RES) do
+		local factor = EOR_REALMS[p.realm][res]
+		if factor ~= 1 then
+			EOR_Try("Volksvorteil " .. res, EOR_ApplyGather, p, villager, res, factor)
+		end
+	end
+	EOR_ApplyAccess(p)
+end
+
+function EOR_ApplyGather(p, villager, res, factor)
+	local bonus = Modifier_Create(MAT_EntityType, "resource_entity_harvest_rate_" .. res,
+		MUT_Multiplication, false, factor, BP_GetEntityBlueprint(villager))
+	Modifier_ApplyToPlayer(bonus, p.id, 0)
+end
+
+-- --------------------------------------------------------- Was darf wer bauen
+
+function EOR_Remove(p, bp)
+	Player_SetEntityProductionAvailability(p.id, BP_GetEntityBlueprint(bp), ITEM_REMOVED)
+end
+
+function EOR_ApplyAccess(p)
+	for _, bp in ipairs(EOR_FOREIGN) do
+		EOR_Try("Sperre " .. bp, EOR_Remove, p, bp .. p.realm)
+	end
+	-- Aufgestiegen wird bei uns im Dorfzentrum, nicht über Wahrzeichen.
+	for _, bp in ipairs(EOR_LANDMARKS[p.realm]) do
+		EOR_Try("Sperre " .. bp, EOR_Remove, p, bp)
+	end
+	EOR_UpdateAccess(p)
+end
+
+-- Unsere Zeitaltergrenzen. Stufen mit Forschung schaltet AoE4 selbst frei.
+function EOR_UpdateAccess(p)
+	if p.realm == nil then
+		return
+	end
+	for _, unit in ipairs(EOR_UNITS[p.realm]) do
+		local line = EOR_LINES[unit.line]
+		local sbp = EOR_Try("Zugang " .. unit.bp, BP_GetSquadBlueprint, unit.bp)
+		if sbp ~= nil then
+			if EOR.rps and not EOR_RPS_LINES[EOR_Role(unit.line)] then
+				Player_SetSquadProductionAvailability(p.id, sbp, ITEM_REMOVED)
+			elseif unit.upgrade == nil then
+				Player_SetSquadProductionAvailability(p.id, sbp, p.age >= line.age and ITEM_UNLOCKED or ITEM_LOCKED)
+			end
+		end
+	end
+	for _, building in ipairs(EOR_BUILDINGS) do
+		local bp = EOR_BuildPlan(building.bp, p.realm)
+		if building.bp ~= "building_town_center_capital_CC" then
+			EOR_Try("Zugang " .. bp, function()
+				Player_SetEntityProductionAvailability(p.id, BP_GetEntityBlueprint(bp),
+					p.age >= building.age and ITEM_UNLOCKED or ITEM_LOCKED)
+			end)
+		end
+	end
+	if p.realm == "fre" then
+		-- Ritter gibt es bei uns erst in der Festung.
+		EOR_Try("Sperre Ritter II", function()
+			Player_SetSquadProductionAvailability(p.id, BP_GetSquadBlueprint("unit_knight_2_fre"),
+				(EOR.rps or p.age < 3) and ITEM_REMOVED or ITEM_DEFAULT)
+		end)
+	end
+end
+
+function EOR_Role(line)
+	if line == "yeoman" then return "archer" end
+	if line == "ordonnance" then return "knight" end
+	if line == "landsknecht" then return "spearman" end
+	if line == "varangian" then return "man_at_arms" end
+	return line
+end
+
+-- -------------------------------------------------------------- Lebenspunkte
+
+-- AoE4 nennt seine Grundwerte nur an der fertigen Figur. Beim ersten Auftritt
+-- wird daher gemessen und der Faktor daraus berechnet.
+function EOR_TuneOne(p, id, bp, target, measured)
+	local before = p.tuned[id]
+	if before ~= nil and before.bp == bp then
+		return nil
+	end
+	local applied = before and before.factor or 1
+	if p.base[bp] == nil then
+		p.base[bp] = measured / applied
+	end
+	local factor = target / p.base[bp]
+	p.tuned[id] = {bp = bp, factor = factor}
+	return factor / applied
+end
+
+function EOR_TuneHealth(p)
+	if p.realm == nil then
+		return
+	end
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil then
+			local factor = EOR_TuneOne(p, "s" .. s.id, s.bp, s.unit.hp, Squad_GetHealthMax(s.squad))
+			if factor ~= nil and factor ~= 1 then
+				local group = SGroup_CreateIfNotFound("sg_eor_tune")
+				SGroup_Clear(group)
+				SGroup_Add(group, s.squad)
+				Modify_SquadMaxHealth(group, factor, MUT_Multiplication)
+			end
+		end
+	end
+	for _, b in ipairs(p.buildings) do
+		if b.entry ~= nil and b.done then
+			local bp = BP_GetName(Entity_GetBlueprint(b.entity))
+			local factor = EOR_TuneOne(p, "e" .. b.id, bp, b.entry.hp, Entity_GetHealthMax(b.entity))
+			if factor ~= nil and factor ~= 1 then
+				local group = EGroup_CreateIfNotFound("eg_eor_tune")
+				EGroup_Clear(group)
+				EGroup_Add(group, b.entity)
+				Modify_EntityMaxHealth(group, factor, MUT_Multiplication)
+			end
+		end
+	end
+end
+
+-- --------------------------------------------------------------------- Start
+
+function EOR_StartVillage(p)
+	for _, res in ipairs(EOR_RES) do
+		Player_SetResource(p.id, EOR_ResType(res), EOR_START.stock[res])
+		p.seen[res] = EOR_START.stock[res]
+	end
+	Player_SetMaxPopulation(p.id, CT_Personnel, 200)
+	if p.realm == nil then
+		return
+	end
+	local villagers = 0
+	for _, s in ipairs(p.squads) do
+		if Squad_IsOfType(s.squad, "villager") then
+			villagers = villagers + 1
+			if villagers > EOR_START.villagers then
+				Squad_Destroy(s.squad)
+			end
+		elseif Squad_IsOfType(s.squad, "scout") then
+			-- Die Karte ist offen, Späher gibt es bei uns nicht.
+			Squad_Destroy(s.squad)
+		end
+	end
+	local missing = EOR_START.villagers - villagers
+	if missing > 0 then
+		EOR_Deploy(p, "villager", missing, Player_GetStartingPosition(p.id))
+	end
+end
+
+-- Beste erforschte Stufe einer Linie. nil: Volk oder Zeitalter hat sie nicht.
+function EOR_Variant(p, line)
+	if p.realm == nil or EOR_LINES[line] == nil or p.age < EOR_LINES[line].age then
+		return nil
+	end
+	if EOR.rps and not EOR_RPS_LINES[EOR_Role(line)] then
+		return nil
+	end
+	local best = nil
+	for _, unit in ipairs(EOR_UNITS[p.realm]) do
+		if unit.line == line then
+			if unit.upgrade == nil or Player_HasUpgrade(p.id, BP_GetUpgradeBlueprint(unit.upgrade)) then
+				if best == nil or unit.stage > best.stage then
+					best = unit
+				end
+			end
+		end
+	end
+	return best
+end
+
+function EOR_Deploy(p, line, count, pos)
+	local unit = EOR_Variant(p, line)
+	if unit == nil then
+		-- Aufstellung einer Mission: niedrigste Stufe der Linie oder ihrer Rolle.
+		for _, u in ipairs(EOR_UNITS[p.realm]) do
+			if EOR_Role(u.line) == EOR_Role(line) and (unit == nil or u.stage < unit.stage) then
+				unit = u
+			end
+		end
+	end
+	if unit == nil then
+		EOR_Log("Keine Einheit für " .. line)
+		return nil
+	end
+	local group = SGroup_CreateUnique("sg_eor_deploy")
+	EOR_Try("Aufstellen " .. unit.bp, UnitEntry_DeploySquads, p.id, group,
+		{{sbp = BP_GetSquadBlueprint(unit.bp), numSquads = count}}, pos)
+	return group
+end
+
+-- ----------------------------------------------------------------- Zeitalter
+
+function EOR_NextAge(p)
+	if p.age >= 4 then
+		return nil
+	end
+	return EOR_AGE_UP.cost[p.age]
+end
+
+EOR_COMMANDS.age = function(p)
+	if not p.alive or p.aging ~= nil or EOR_NextAge(p) == nil then
+		return
+	end
+	p.age_reserved = not p.age_reserved
+	EOR_AgeTick(p)
+end
+
+function EOR_AgeTick(p)
+	if p.aging ~= nil then
+		if World_GetGameTime() >= p.aging then
+			p.aging = nil
+			EOR_SetAge(p, p.age + 1)
+			p.score.age = p.score.age + 1
+			EOR_Say(nil, EOR_Text("ui.msg_age", Player_GetDisplayName(p.id), EOR_Text("name.age_" .. p.age)),
+				Player_GetStartingPosition(p.id))
+		end
+		return
+	end
+	local cost = EOR_NextAge(p)
+	if p.age_reserved and cost ~= nil and EOR_CountBuildings(p, "town_center", true) > 0 and EOR_Has(p, cost) then
+		EOR_Pay(p, cost)
+		p.age_reserved = false
+		p.aging = World_GetGameTime() + EOR_AGE_UP.time
+	end
+end
+
+-- Die Partie kann in der Lobby auch in einem späteren Zeitalter beginnen.
+function EOR_DetectAge(p)
+	for a = 2, 4 do
+		if Player_HasUpgrade(p.id, BP_GetUpgradeBlueprint(EOR_AGES[a])) then
+			p.age = a
+		end
+	end
+end
+
+function EOR_SetAge(p, age)
+	for a = 2, age do
+		local upgrade = BP_GetUpgradeBlueprint(EOR_AGES[a])
+		if not Player_HasUpgrade(p.id, upgrade) then
+			Player_CompleteUpgrade(p.id, upgrade)
+		end
+	end
+	p.age = age
+	EOR_UpdateAccess(p)
+end
+
+-- ---------------------------------------------------------------------- Sieg
+
+function EOR_AliveSeats()
+	local alive = {}
+	for _, p in ipairs(EOR.players) do
+		if p.alive then
+			table.insert(alive, p)
+		end
+	end
+	return alive
+end
+
+function EOR_VictoryTick()
+	if EOR.mode == "wait" or EOR.over or #EOR.players < 2 or World_GetGameTime() < (EOR.peace_until or 0) then
+		return
+	end
+	local alive = EOR_AliveSeats()
+	local out = {}
+	for _, p in ipairs(alive) do
+		if EOR_CountBuildings(p, "town_center", true) == 0 then
+			table.insert(out, p)
+		end
+	end
+	if #out == 0 then
+		return
+	end
+	-- Fallen alle letzten Zentren im selben Takt, bleibt trotzdem ein Sieger.
+	if #out == #alive then
+		table.remove(out, math.floor(World_GetGameTime()) % #out + 1)
+	end
+	for _, p in ipairs(out) do
+		EOR_Eliminate(p)
+	end
+	alive = EOR_AliveSeats()
+	if #alive == 1 then
+		EOR_Win(alive[1])
+	end
+end
+
+function EOR_Eliminate(p)
+	p.alive = false
+	EOR_Say(nil, EOR_Text("ui.msg_out", Player_GetDisplayName(p.id)))
+	Core_SetPlayerDefeated(p.id, nil, WR_ELIMINATION)
+end
+
+function EOR_Win(p)
+	if EOR.over then
+		return
+	end
+	-- Ein gewonnener Auftrag beendet die Partie auch, wenn der Gegner noch steht.
+	for _, other in ipairs(EOR.players) do
+		if other.alive and other ~= p then
+			other.alive = false
+			Core_SetPlayerDefeated(other.id, nil, WR_ELIMINATION)
+		end
+	end
+	Core_SetPlayerVictorious(p.id, nil, WR_ELIMINATION)
+	Core_OnGameOver()
+	EOR.over = true
+end
+
+-- ----------------------------------------------------------------- Selbsttest
+
+-- Vergleicht nach zwei Sekunden die Kosten im Spiel mit unseren Werten.
+function EOR_SelfTest()
+	local checked, wrong = 0, 0
+	local function compare(name, now, target)
+		checked = checked + 1
+		for _, res in ipairs(EOR_RES) do
+			if math.abs((now[res] or 0) - (target[res] or 0)) > 0.5 then
+				wrong = wrong + 1
+				EOR_Log("Kosten " .. name .. " " .. res .. ": " .. tostring(now[res]) .. " statt " .. tostring(target[res]))
+				return
+			end
+		end
+	end
+	for _, p in ipairs(EOR.players) do
+		if p.realm ~= nil then
+			for _, unit in ipairs(EOR_UNITS[p.realm]) do
+				local cost = EOR_Try("Test " .. unit.bp, function()
+					return Player_GetSquadBPCost(p.id, BP_GetSquadBlueprint(unit.bp))
+				end)
+				compare(unit.bp, cost or {}, EOR_LINES[unit.line].cost)
+			end
+			for _, building in ipairs(EOR_BUILDINGS) do
+				local bp = EOR_BuildPlan(building.bp, p.realm)
+				local cost = EOR_Try("Test " .. bp, function()
+					return Player_GetEntityBPCost(p.id, BP_GetEntityBlueprint(bp))
+				end)
+				compare(bp, cost or {}, building.cost)
+			end
+		end
+	end
+	EOR_Log("Selbsttest: " .. checked .. " Kosten, " .. wrong .. " falsch, " .. EOR.errors .. " Fehler")
+	if wrong == 0 then
+		EOR_Say(nil, EOR_Text("ui.msg_check_ok", checked))
+	else
+		EOR_Say(nil, EOR_Text("ui.msg_check_bad", wrong, checked))
+	end
+	EOR.selftest = {checked = checked, wrong = wrong}
+end

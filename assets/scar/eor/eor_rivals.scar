@@ -1,0 +1,101 @@
+-- Computergegner. AoE4 führt Wirtschaft und Heer, das Innere dieser KI ist für
+-- Mods nicht offen. Der Mod setzt unsere Bremsen je Stufe darum herum: Zahl der
+-- Arbeiter, Zeitpunkt der Aufstiege und erster Angriff (sim/src/ai/difficulty.rs).
+
+EOR_PACE = {
+	{workers = {15, 20}, advance = {480, 1080, 1560}, first_attack = 900},
+	{workers = {18, 27}, advance = {420, 840, 1260}, first_attack = 720},
+	{workers = {21, 34}, advance = {330, 720, 1080}, first_attack = 680},
+	{}, -- Schwer: keine Bremse
+}
+-- So weit darf das Heer vor dem ersten Angriff vom Dorf weg.
+EOR_LEASH = 75
+
+function EOR_StartRivals()
+	for _, p in ipairs(EOR.players) do
+		if not p.human then
+			local level = AI_GetDifficulty(p.id)
+			p.level = 2
+			if level == GD_Easy then p.level = 1 end
+			if level == GD_Hard then p.level = 3 end
+			if level == GD_Expert then p.level = 4 end
+			p.held = {}
+		end
+	end
+end
+
+function EOR_MatchTime()
+	return World_GetGameTime() - (EOR.started or 0)
+end
+
+function EOR_RivalsTick()
+	if EOR.mode == "wait" then
+		return
+	end
+	for _, p in ipairs(EOR.players) do
+		if not p.human and p.alive and not p.scripted then
+			EOR_RivalAge(p)
+			EOR_RivalWorkers(p)
+			EOR_RivalLeash(p)
+		end
+	end
+end
+
+function EOR_RivalAge(p)
+	local due = EOR_PACE[p.level].advance
+	if p.age < 4 and p.aging == nil and (due == nil or EOR_MatchTime() >= due[p.age]) then
+		p.age_reserved = true
+	end
+end
+
+-- Über der Grenze streicht der Mod bestellte Dorfbewohner aus der Schlange.
+function EOR_RivalWorkers(p)
+	local limit = EOR_PACE[p.level].workers
+	if limit == nil or p.realm == nil then
+		return
+	end
+	local cap = p.age >= 2 and limit[2] or limit[1]
+	if EOR_CountLine(p, "villager") < cap then
+		return
+	end
+	for _, b in ipairs(p.buildings) do
+		if b.key == "town_center" and b.done and Entity_IsValid(b.id) and Entity_HasProductionQueue(b.entity) then
+			for i = Entity_GetProductionQueueSize(b.entity) - 1, 0, -1 do
+				if Entity_GetProductionQueueItemType(b.entity, i) == PITEM_Spawn
+					and BP_GetName(Entity_GetProductionQueueItem(b.entity, i)) == "unit_villager_1_" .. p.realm then
+					Entity_CancelProductionQueueItem(b.entity, i)
+				end
+			end
+		end
+	end
+end
+
+function EOR_RivalLeash(p)
+	local first = EOR_PACE[p.level].first_attack
+	if first == nil then
+		return
+	end
+	if EOR_MatchTime() >= first then
+		if not p.unleashed then
+			p.unleashed = true
+			AI_UnlockAll(p.id)
+		end
+		return
+	end
+	if math.floor(EOR_MatchTime()) % 3 ~= 0 then
+		return
+	end
+	local home = Player_GetStartingPosition(p.id)
+	local back = SGroup_CreateIfNotFound("sg_eor_leash" .. p.index)
+	SGroup_Clear(back)
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil and s.unit.line ~= "villager" and Squad_IsValid(s.id)
+			and EOR_Distance(Squad_GetPosition(s.squad), home) > EOR_LEASH then
+			SGroup_Add(back, s.squad)
+		end
+	end
+	if SGroup_CountSpawned(back) > 0 then
+		AI_LockSquads(p.id, back)
+		Cmd_Move(back, home)
+	end
+end

@@ -1,0 +1,165 @@
+﻿ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
+11,,,,name.age_1,,Settlement
+12,,,,name.age_2,,Rampart
+13,,,,name.age_3,,Stronghold
+14,,,,name.age_4,,Empire
+15,,,,name.villager_1,,Villager
+16,,,,name.spearman_1,,Spearman
+17,,,,name.spearman_2,,Town Guard
+18,,,,name.spearman_3,,Pikeman
+19,,,,name.spearman_4,,Halberd
+20,,,,name.archer_1,,Forester
+21,,,,name.archer_2,,Shortbow
+22,,,,name.archer_3,,Marksman
+23,,,,name.archer_4,,Longbow
+24,,,,name.horseman_1,,Squire
+25,,,,name.horseman_2,,Rider
+26,,,,name.horseman_3,,Light Horse
+27,,,,name.horseman_4,,Hussar
+28,,,,name.man_at_arms_2,,Serjeant
+29,,,,name.man_at_arms_3,,Swordsman
+30,,,,name.man_at_arms_4,,Man-at-Arms
+31,,,,name.crossbowman_2,,Crossbow
+32,,,,name.crossbowman_3,,Pavise
+33,,,,name.crossbowman_4,,Arbalest
+34,,,,name.knight_3,,Lancer
+35,,,,name.knight_4,,Banneret
+36,,,,name.hand_cannoneer_4,,Hand Cannon
+37,,,,name.ram_3,,Ram
+38,,,,name.ram_4,,Gatebreaker
+39,,,,name.mangonel_3,,Catapult
+40,,,,name.mangonel_4,,Mangonel
+41,,,,name.trebuchet_4,,Trebuchet
+42,,,,name.yeoman_3,,Yeoman
+43,,,,name.yeoman_4,,King’s Own
+44,,,,name.ordonnance_3,,Chevalier
+45,,,,name.ordonnance_4,,Gendarme
+46,,,,name.landsknecht_3,,Landsknecht
+47,,,,name.landsknecht_4,,Captain
+48,,,,name.varangian_3,,Varangian
+49,,,,name.varangian_4,,Axe Guard
+50,,,,name.town_center,,Town Center
+51,,,,name.house,,House
+52,,,,name.mill,,Mill
+53,,,,name.lumber_camp,,Lumber Camp
+54,,,,name.mining_camp,,Mining Camp
+55,,,,name.farm,,Farm
+56,,,,name.hen_yard,,Hen Yard
+57,,,,name.hen,,Hen
+58,,,,name.barracks,,Barracks
+59,,,,name.archery_range,,Archery Range
+60,,,,name.stable,,Stable
+61,,,,name.blacksmith,,Blacksmith
+62,,,,name.siege_workshop,,Siege Workshop
+63,,,,name.tower,,Watchtower
+64,,,,name.wall,,Stone Wall
+65,,,,name.gate,,Gate
+66,,,,name.castle,,Castle
+67,,,,name.university,,University
+68,,,,name.palisade,,Palisade
+69,,,,name.rider_snare,,Horse Snare
+70,,,,name.foot_snare,,Foot Snare
+71,,,,name.melee,,Blades
+72,,,,name.ranged,,Projectiles
+73,,,,name.mail,,Chain Mail
+74,,,,name.shields,,Shields
+75,,,,name.pike_circle,,Pike Circle
+76,,,,name.notched_bolts,,Notched Bolts
+77,,,,name.flanking,,Flanking
+78,,,,name.breaching,,Breaching
+79,,,,name.archery_court,,Archery Courts
+80,,,,name.royal_stud,,Royal Stud
+81,,,,name.field_muster,,Field Muster
+82,,,,name.palace_guard,,Palace Guard
+83,,,,name.twin_gallery,,Twin Arrow Slits
+84,,,,name.winch,,Winch
+85,,,,ui.mod,,Empires of Revelation
+86,,,,ui.goal,,Defend your last finished Town Center
+87,,,,ui.free,,Free Match
+88,,,,ui.rps,,"Rock, Paper, Scissors"
+89,,,,ui.campaign,,Campaign
+90,,,,ui.host_picks,,The first seat chooses the match.
+91,,,,ui.production,,Production
+92,,,,ui.continuous,,Continuous Production
+93,,,,ui.paused,,Continuous production paused
+94,,,,ui.pause,,Pause
+95,,,,ui.reserved,,Reserved
+96,,,,ui.reinforce,,Reinforcements to selection
+97,,,,ui.reinforce_set,,Reinforcements will come here
+98,,,,ui.pick_building,,Select a production building
+99,,,,ui.workers,,Workers
+100,,,,ui.food,,Food
+101,,,,ui.wood,,Wood
+102,,,,ui.gold,,Gold
+103,,,,ui.stone,,Stone
+104,,,,ui.points,,Score
+105,,,,ui.final_score,,Final Score
+106,,,,ui.diplomacy,,Diplomacy
+107,,,,ui.dip_enemy,,Enemy
+108,,,,ui.dip_ally,,Allied
+109,,,,ui.dip_offer_out,,Your offer is open for %1TEXT% s
+110,,,,ui.dip_offer_in,,Offers you an alliance · %1TEXT% s left
+111,,,,ui.dip_notice_out,,You renounced · enemies in %1TEXT% s
+112,,,,ui.dip_notice_in,,Renounced by them · enemies in %1TEXT% s
+113,,,,ui.dip_cooldown,,New offer in %1TEXT% s
+114,,,,ui.dip_three,,Needs Three Realms
+115,,,,ui.dip_out,,Eliminated
+116,,,,ui.dip_offer,,Offer Alliance
+117,,,,ui.dip_accept,,Accept
+118,,,,ui.dip_withdraw,,Withdraw Offer
+119,,,,ui.dip_renounce,,Renounce Alliance
+120,,,,ui.dip_keep,,Take Back Notice
+121,,,,ui.age_up,,Advance: %1TEXT%
+122,,,,ui.age_cost,,"%1TEXT% food, %2TEXT% gold"
+123,,,,ui.age_running,,Advancing: %1TEXT% · %2TEXT% s left
+124,,,,ui.age_reserved,,"Reserved: %1TEXT% · missing %2TEXT% food, %3TEXT% gold"
+125,,,,ui.age_max,,Highest age reached
+126,,,,ui.msg_age,,%1TEXT% reached: %2TEXT%
+127,,,,ui.msg_idle,,%1TEXT% idle
+128,,,,ui.msg_idle_many,,Idle Production: %1TEXT%
+129,,,,ui.msg_out,,%1TEXT% has been eliminated
+130,,,,ui.msg_offer,,Alliance offer from %1TEXT%
+131,,,,ui.msg_allied,,%1TEXT% and %2TEXT% are allied
+132,,,,ui.msg_unallied,,%1TEXT% and %2TEXT% are enemies
+133,,,,ui.msg_worker_none,,No free source nearby
+134,,,,ui.msg_brood,,New animal in the herd
+135,,,,ui.msg_no_realm,,Empires of Revelation has no such realm. It keeps its AoE4 values.
+136,,,,ui.msg_check_ok,,Self-test: all %1TEXT% costs match
+137,,,,ui.msg_check_bad,,Self-test: %1TEXT% of %2TEXT% costs differ
+138,,,,ui.msg_mission_seats,,The campaign needs exactly one human and one computer opponent.
+139,,,,ui.msg_mission_realm,,This mission was made for another realm. Values and names follow yours.
+140,,,,ui.msg_mission_place,,%1TEXT% buildings found no room on this map
+141,,,,ui.goal_village_near,,Clear the guard village at the near ascent
+142,,,,ui.goal_village_far,,Clear the guard village at the far ascent
+143,,,,ui.intro,,Prologue
+144,,,,ui.close,,Close
+145,,,,ui.next,,Next
+146,,,,ui.opponent,,Opponent: %1TEXT%
+147,,,,mission.1,,How Much Farther?
+148,,,,officer.1,,Richard I the Lionheart
+149,,,,mission.2,,The Market on the Stair
+150,,,,officer.2,,Edward III
+151,,,,mission.3,,The Woods Behind the Houses
+152,,,,officer.3,,Philip II Augustus
+153,,,,mission.4,,The Narrow Bend
+154,,,,officer.4,,Louis IX
+155,,,,mission.5,,The Two Ascents
+156,,,,officer.5,,Otto I
+157,,,,mission.6,,The Other End of the Road
+158,,,,officer.6,,Frederick I Barbarossa
+159,,,,intro.1,,"For a year now, places have been vanishing. It always happens on a night of the new moon. In the evening a village is still there. By morning it is gone, with everyone who was in it."
+160,,,,intro.2,,"Where it stood, a place from long ago appears, with its people and often their king. For them only one night has passed. At the next new moon that place vanishes again, with everyone in it. Only those who are away from home are left behind."
+161,,,,intro.3,,"This land has changed rulers many times in a thousand years. English and French kings, Holy Roman emperors and emperors of Byzantium have all ruled here. Whoever comes back thinks the land is his. So even the English fight an English king."
+162,,,,intro.4,,"I am Venn, a surveyor. I have compared maps from every century. One ridge looks the same on all of them. It has never vanished. Whatever stands on the ridge at new moon stays."
+163,,,,intro.5,,"On the ridge stands a stair that leads into thin air. It belonged to a city beside the ridge. The city vanished. Only the stair stood on the ridge, and it remained. Beside it there is room for a new town."
+164,,,,intro.6,,"Eda is a carpenter from our valley. She has taken the doorpost out of her house. Her children's heights are carved into it. Our valley is not on the ridge, and the new moon is close. ""How much farther?"" she asks."
+165,,,,intro.7,,"We will build a town on the ridge, with a quarter for each of the four realms. Whoever comes should be able to stay. I know the way. You lead the watch. Its soldiers always come from the people who are on their way to us."
+166,,,,goal.white_line,,Out of the Valley
+167,,,,goal.stake_arrived,,Reached the Stair
+168,,,,goal.house_inner,,House by Inner Woods
+169,,,,goal.house_outer,,House by West Road
+170,,,,goal.gate_broken,,Gate at the Rock Destroyed
+171,,,,goal.gathering,,Villager at the cleared Gathering Place
+172,,,,goal.center_north,,Town Center on North Square
+173,,,,goal.center_south,,Town Center on South Square
+174,,,,goal.destroy_enemy_town,,Destroy the last enemy Town Center

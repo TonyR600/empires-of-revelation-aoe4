@@ -1,0 +1,20 @@
+-- Einstieg des Spielmodus "Empires of Revelation" für Age of Empires IV.
+-- cardinal.scar ist das offizielle Grundgerüst: Volk, Startdorf und Zeitalter.
+import("cardinal.scar")
+import("eor/eor_guid.scar")
+import("eor/eor_data.scar")
+import("eor/eor_missions.scar")
+import("eor/eor_core.scar")
+import("eor/eor_rules.scar")
+import("eor/eor_production.scar")
+import("eor/eor_workers.scar")
+import("eor/eor_diplomacy.scar")
+import("eor/eor_score.scar")
+import("eor/eor_rivals.scar")
+import("eor/eor_flock.scar")
+import("eor/eor_campaign.scar")
+import("eor/eor_ui.scar")
+
+-- Namen lassen sich laut Doku nur beim Laden der Skripte ersetzen.
+EOR_RenameAll()
+Core_RegisterModule("EOR")

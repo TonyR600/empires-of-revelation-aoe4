@@ -1,0 +1,510 @@
+-- Kampagne: Einsätze 01 bis 06. Aufstellung und Vorräte stehen in
+-- eor_missions.scar. Gelände (Fels, Wald, Vorkommen) kann ein Skript nicht
+-- malen, das macht die Karte. Der Mittelpunkt der Karte ist unser (96, 96).
+
+EOR_GOALS = {
+	{
+		{text = "goal.white_line", kind = "enter", line = "LINE", target = 3},
+		{text = "goal.stake_arrived", kind = "arrive", line = "LINE", area = "STAKE", target = 3},
+	},
+	{
+		{text = "goal.house_inner", kind = "built", key = "house", area = "INNER", target = 1},
+		{text = "goal.house_outer", kind = "built", key = "house", area = "OUTER", target = 1},
+		{text = "name.age_3", kind = "age", age = 3, target = 1},
+	},
+	{
+		{text = "goal.destroy_enemy_town", kind = "town", target = 1},
+	},
+	{
+		{text = "goal.gate_broken", kind = "razed", mark = "gate", area = "GATE", target = 1},
+		{text = "goal.gathering", kind = "arrive", line = "GATE", area = "GATHERING", held = true, target = 1},
+	},
+	{
+		{text = "ui.goal_village_near", kind = "razed", mark = "village1", target = 3},
+		{text = "ui.goal_village_far", kind = "razed", mark = "village2", target = 3},
+		{text = "goal.destroy_enemy_town", kind = "town", target = 1},
+	},
+	{
+		{text = "goal.center_north", kind = "built", key = "town_center", area = "NORTH", target = 1},
+		{text = "goal.center_south", kind = "built", key = "town_center", area = "SOUTH", target = 1},
+	},
+}
+
+-- Takt der Ortswachen je Stufe (Einsteiger, Leicht, Mittel, Schwer),
+-- aus sim/src/campaign/guard.rs und wardens.rs.
+EOR_GUARDS = {
+	[1] = {
+		lines = {"horseman"}, cap = {12, 16, 22, 30}, train = {80, 55, 36, 24},
+		first = {150, 115, 80, 55}, pause = {150, 115, 80, 55}, sight = {10, 13, 16, 20},
+		post = {x = 98, z = 98}, think = {6, 4, 2, 1}, all = true,
+	},
+	[2] = {
+		lines = {"archer", "archer", "spearman"}, cap = {14, 18, 26, 34}, train = {80, 55, 36, 24},
+		first = {160, 110, 75, 40}, pause = {150, 115, 80, 55}, sight = {10, 13, 16, 20},
+		post = {x = 72, z = 74}, think = {6, 4, 2, 1}, all = true,
+	},
+	[4] = {
+		lines = {"spearman", "archer", "spearman", "knight"}, cap = {25, 33, 41, 51}, train = {75, 42, 28, 18},
+		first = {900, 420, 300, 200}, pause = {600, 260, 190, 130}, sight = {20, 24, 28, 32},
+		post = {x = 97, z = 67}, think = {6, 4, 2, 1}, keep = {99, 7, 6, 5},
+	},
+	[6] = {
+		lines = {"man_at_arms", "crossbowman", "spearman", "man_at_arms"}, cap = {18, 25, 32, 42}, train = {80, 45, 30, 20},
+		first = {1200, 540, 390, 240}, pause = {600, 300, 210, 140}, sight = {18, 21, 24, 27},
+		post = {x = 101, z = 99}, think = {6, 4, 2, 1}, keep = {99, 8, 6, 4}, yard = {x = 98, z = 108},
+	},
+}
+
+-- Unsere Karte zählt z nach Süden, AoE4 nach Norden.
+function EOR_Place(x, z)
+	return Util_ScarPos(x - 96, 96 - z)
+end
+
+function EOR_Sheet(pos)
+	return {x = pos.x + 96, z = 96 - pos.z}
+end
+
+function EOR_Inside(area, pos, slack)
+	return math.abs(pos.x - area.x) <= area.dx + slack and math.abs(pos.z - area.z) <= area.dz + slack
+end
+
+-- ---------------------------------------------------------------- Partiewahl
+
+-- Der erste Platz wählt. Nach einer Minute ohne Wahl beginnt das freie Spiel.
+EOR_COMMANDS.start = function(p, mode, number)
+	if EOR.mode ~= "wait" or p.index ~= 1 then
+		return
+	end
+	if mode == "campaign" then
+		EOR_StartMission(tonumber(number))
+	else
+		EOR.rps = mode == "rps"
+		EOR_StartFree()
+	end
+end
+
+function EOR_StartFree()
+	EOR.mode = "free"
+	EOR.started = World_GetGameTime()
+	EOR_StartDiplomacy()
+	for _, p in ipairs(EOR.players) do
+		EOR_UpdateAccess(p)
+		if not p.human then
+			AI_Enable(p.id, true)
+		end
+	end
+end
+
+function EOR_CanPlayMission()
+	local a, b = EOR.players[1], EOR.players[2]
+	return #EOR.players == 2 and a.human and not b.human and a.realm ~= nil and b.realm ~= nil
+end
+
+function EOR_StartMission(number)
+	local sheet = EOR_MISSIONS[number]
+	if sheet == nil or not EOR_CanPlayMission() then
+		EOR_Say(1, EOR_Text("ui.msg_mission_seats"))
+		return
+	end
+	local goals = {}
+	for i, goal in ipairs(EOR_GOALS[number]) do
+		goals[i] = {rule = goal, count = 0, crossed = {}, arrived = {}, total = goal.target}
+	end
+	EOR.mission = {number = number, goals = goals, marks = {}}
+	local a, b = EOR.players[1], EOR.players[2]
+	if a.realm ~= sheet.realms[1] or b.realm ~= sheet.realms[2] then
+		EOR_Say(1, EOR_Text("ui.msg_mission_realm"))
+	end
+	EOR_StartFree()
+	EOR.mode = "campaign"
+	EOR.peace_until = World_GetGameTime() + 5
+	if sheet.fixed then
+		b.scripted = true
+		AI_Enable(b.id, false)
+		EOR_LayOut(sheet)
+		local guard = EOR_GUARDS[number]
+		EOR.mission.guard = {
+			rule = guard,
+			think = 0,
+			drafted = 0,
+			wave = 0,
+			recruit = World_GetGameTime() + guard.train[b.level],
+			march = World_GetGameTime() + guard.first[b.level],
+			posts = {},
+			away = {},
+		}
+	elseif number == 5 then
+		EOR_SettleVillages()
+	end
+	for _, p in ipairs(EOR.players) do
+		EOR_Scan(p)
+		EOR_ScoreStart(p)
+	end
+	EOR_MarkGate()
+	EOR_LearnPosts()
+end
+
+-- Räumt das Startdorf beider Seiten ab und stellt den Einsatz auf.
+function EOR_LayOut(sheet)
+	for seat, p in ipairs(EOR.players) do
+		local old = {}
+		EGroup_ForEach(Player_GetEntities(p.id), function(_, _, entity)
+			table.insert(old, entity)
+		end)
+		local start = sheet.starts[seat]
+		EOR_Build(p, "town_center", start.x, start.z)
+		for _, entity in ipairs(old) do
+			Entity_Destroy(entity)
+		end
+		for _, s in ipairs(p.squads) do
+			if Squad_IsValid(s.id) then
+				Squad_Destroy(s.squad)
+			end
+		end
+		EOR_SetAge(p, sheet.age)
+		for _, res in ipairs(EOR_RES) do
+			Player_SetResource(p.id, EOR_ResType(res), sheet.stock[seat][res])
+		end
+	end
+	local missing = 0
+	for _, b in ipairs(sheet.buildings) do
+		if EOR_Build(EOR.players[b.seat], b.key, b.x, b.z) == nil and EOR_BuildingEntry(b.key) ~= nil then
+			missing = missing + 1
+		end
+	end
+	if missing > 0 then
+		EOR_Say(nil, EOR_Text("ui.msg_mission_place", missing))
+	end
+	for _, t in ipairs(sheet.troops) do
+		EOR_Deploy(EOR.players[t.seat], t.line, t.count, EOR_Place(t.x + t.count - 1, t.z))
+	end
+	Camera_MoveTo(EOR_Place(sheet.camera.x, sheet.camera.z), false)
+end
+
+function EOR_BuildingEntry(key)
+	for _, entry in ipairs(EOR_BUILDINGS) do
+		if entry.key == key then
+			return entry
+		end
+	end
+	return nil -- Fallen gibt es in AoE4 nicht.
+end
+
+function EOR_Build(p, key, x, z)
+	local entry = EOR_BuildingEntry(key)
+	local pos = EOR_Place(x, z)
+	if entry == nil or not World_PosInBounds(pos) then
+		return nil
+	end
+	return EOR_Try("Bau " .. key, function()
+		local ebp = BP_GetEntityBlueprint(EOR_BuildPlan(entry.bp, p.realm))
+		local entity = Entity_CreateFacing(ebp, p.id, pos, EOR_Place(x, z + 10), true)
+		Entity_Spawn(entity)
+		Entity_ForceConstruct(entity)
+		Entity_SnapToGridAndGround(entity, false)
+		return entity
+	end)
+end
+
+function EOR_MarkGate()
+	if EOR.mission.number ~= 4 then
+		return
+	end
+	EOR.mission.marks.gate = {}
+	for _, b in ipairs(EOR.players[2].buildings) do
+		if b.key == "gate" then
+			table.insert(EOR.mission.marks.gate, b.id)
+		end
+	end
+end
+
+-- 05: je drei Häuser am Fuß der beiden Aufstiege zur Kartenmitte.
+function EOR_SettleVillages()
+	for seat, p in ipairs(EOR.players) do
+		local home = Player_GetStartingPosition(p.id)
+		local length = math.max(1, math.sqrt(home.x * home.x + home.z * home.z))
+		local side = {x = -home.z / length, z = home.x / length}
+		local ids = {}
+		for i = 0, 2 do
+			local x = home.x * 0.45 + side.x * (12 + 7 * i)
+			local z = home.z * 0.45 + side.z * (12 + 7 * i)
+			local entity = EOR_Build(EOR.players[2], "house", x + 96, 96 - z)
+			if entity ~= nil then
+				table.insert(ids, Entity_GetID(entity))
+			end
+		end
+		EOR.mission.marks["village" .. seat] = ids
+		EOR.mission.goals[seat].total = #ids
+	end
+end
+
+-- ------------------------------------------------------------------ Aufträge
+
+function EOR_Villages(p)
+	local list = {}
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil and s.unit.line == "villager" and Squad_IsValid(s.id) then
+			table.insert(list, {id = s.id, pos = EOR_Sheet(Squad_GetPosition(s.squad))})
+		end
+	end
+	return list
+end
+
+function EOR_EnemyNear(p, center, radius)
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil and s.unit.line ~= "villager" and Squad_IsValid(s.id) then
+			local pos = EOR_Sheet(Squad_GetPosition(s.squad))
+			if EOR_Distance(pos, center) < radius then
+				return pos
+			end
+		end
+	end
+	return nil
+end
+
+function EOR_CountMarked(set)
+	local count = 0
+	for _ in pairs(set) do
+		count = count + 1
+	end
+	return count
+end
+
+function EOR_GoalTarget(goal)
+	return goal.total
+end
+
+function EOR_UpdateGoal(goal)
+	local rule = goal.rule
+	local me, rival = EOR.players[1], EOR.players[2]
+	if rule.kind == "enter" or rule.kind == "arrive" then
+		local line = EOR_AREAS[rule.line]
+		local area = rule.area and EOR_AREAS[rule.area]
+		local held = rule.held and EOR_EnemyNear(rival, area, 16) ~= nil
+		for _, v in ipairs(EOR_Villages(me)) do
+			if EOR_Inside(line, v.pos, 1) then
+				goal.crossed[v.id] = true
+			end
+			if area and not held and goal.crossed[v.id] and EOR_Inside(area, v.pos, 0) then
+				goal.arrived[v.id] = true
+			end
+		end
+		goal.count = EOR_CountMarked(area and goal.arrived or goal.crossed)
+	elseif rule.kind == "built" then
+		goal.count = 0
+		for _, b in ipairs(me.buildings) do
+			-- AoE4-Häuser rasten gröber ein, darum sechs Meter Spiel.
+			if b.done and b.key == rule.key and Entity_IsValid(b.id)
+				and EOR_Inside(EOR_AREAS[rule.area], EOR_Sheet(Entity_GetPosition(b.entity)), 6) then
+				goal.count = goal.count + 1
+			end
+		end
+	elseif rule.kind == "age" then
+		goal.count = me.age >= rule.age and 1 or 0
+	elseif rule.kind == "razed" then
+		goal.count = 0
+		for _, id in ipairs(EOR.mission.marks[rule.mark] or {}) do
+			if not Entity_IsValid(id) then
+				goal.count = goal.count + 1
+			end
+		end
+	elseif rule.kind == "town" then
+		goal.count = EOR_CountBuildings(rival, "town_center", true) == 0 and 1 or 0
+	end
+end
+
+function EOR_CampaignTick()
+	if EOR.mode == "wait" and World_GetGameTime() - EOR.started >= 60 then
+		EOR_StartFree()
+	end
+	if EOR.mission == nil or World_GetGameTime() < EOR.peace_until then
+		return
+	end
+	local open = 0
+	for _, goal in ipairs(EOR.mission.goals) do
+		EOR_UpdateGoal(goal)
+		if goal.count < EOR_GoalTarget(goal) then
+			open = open + 1
+		end
+	end
+	if open == 0 then
+		EOR_Win(EOR.players[1])
+	elseif EOR.mission.guard ~= nil then
+		EOR_GuardTick(EOR.mission.guard)
+	end
+end
+
+function EOR_GoalPlace(goal)
+	local rule = goal.rule
+	if rule.area ~= nil or rule.line ~= nil then
+		local area = EOR_AREAS[rule.area or rule.line]
+		return EOR_Place(area.x, area.z)
+	end
+	for _, id in ipairs(EOR.mission.marks[rule.mark] or {}) do
+		local b = EOR_FindBuilding(EOR.players[2], id)
+		if b ~= nil then
+			return Entity_GetPosition(b.entity)
+		end
+	end
+	return Player_GetStartingPosition(EOR.players[rule.kind == "town" and 2 or 1].id)
+end
+
+-- ---------------------------------------------------------------- Ortswachen
+
+-- Jede Wache merkt sich ihren Aufstellungsort als Posten.
+function EOR_LearnPosts()
+	local guard = EOR.mission.guard
+	if guard == nil then
+		return
+	end
+	for _, s in ipairs(EOR.players[2].squads) do
+		if s.unit ~= nil and s.unit.line ~= "villager" then
+			guard.posts[s.id] = EOR_Sheet(Squad_GetPosition(s.squad))
+		end
+	end
+end
+
+function EOR_Order(squads, attack, sheet_pos)
+	if #squads == 0 then
+		return
+	end
+	local group = SGroup_CreateIfNotFound("sg_eor_guard")
+	SGroup_Clear(group)
+	for _, squad in ipairs(squads) do
+		SGroup_Add(group, squad)
+	end
+	if attack then
+		Cmd_AttackMove(group, EOR_Place(sheet_pos.x, sheet_pos.z))
+	else
+		Cmd_Move(group, EOR_Place(sheet_pos.x, sheet_pos.z))
+	end
+end
+
+function EOR_Intruder(center, radius)
+	for _, s in ipairs(EOR.players[1].squads) do
+		if Squad_IsValid(s.id) then
+			local pos = EOR_Sheet(Squad_GetPosition(s.squad))
+			if EOR_Distance(pos, center) < radius then
+				return pos
+			end
+		end
+	end
+	return nil
+end
+
+function EOR_WaveSize(level, wave)
+	return math.min(({0, 4, 5, 7})[level] + 2 * wave, ({0, 8, 13, 20})[level])
+end
+
+function EOR_GuardTick(guard)
+	local rival, me = EOR.players[2], EOR.players[1]
+	local rule, level, time = guard.rule, rival.level, World_GetGameTime()
+	if time < guard.think then
+		return
+	end
+	guard.think = time + rule.think[level]
+
+	local troops = {}
+	for _, s in ipairs(rival.squads) do
+		if s.unit ~= nil and s.unit.line ~= "villager" and Squad_IsValid(s.id) then
+			if guard.posts[s.id] == nil then
+				guard.posts[s.id] = rule.post
+			end
+			table.insert(troops, s)
+		end
+	end
+
+	EOR_Draft(guard, #troops)
+
+	-- 06: Ein fremder Bau am Südplatz geht allem anderen vor.
+	if rule.yard ~= nil then
+		for _, b in ipairs(me.buildings) do
+			local pos = Entity_IsValid(b.id) and EOR_Sheet(Entity_GetPosition(b.entity))
+			if pos and EOR_Distance(pos, rule.yard) < 24 then
+				local all = {}
+				for _, s in ipairs(troops) do
+					table.insert(all, s.squad)
+				end
+				EOR_Order(all, true, pos)
+				return
+			end
+		end
+	end
+
+	-- Welle: 01 und 02 schicken alle Untätigen, 04 und 06 einen Trupp.
+	if time >= guard.march then
+		guard.march = time + rule.pause[level]
+		guard.wave = guard.wave + 1
+		local party, kept = {}, 0
+		for _, s in ipairs(troops) do
+			if guard.posts[s.id] == rule.post or rule.all then
+				kept = kept + 1
+				if rule.all or (kept > rule.keep[level] and #party < EOR_WaveSize(level, guard.wave)) then
+					table.insert(party, s.squad)
+					guard.away[s.id] = time + 120
+				end
+			end
+		end
+		EOR_Order(party, true, EOR_WaveTarget(guard, rule, me))
+		return
+	end
+
+	for _, s in ipairs(troops) do
+		local post = guard.posts[s.id]
+		local pos = EOR_Sheet(Squad_GetPosition(s.squad))
+		local intruder = EOR_Intruder(post, rule.sight[level])
+		if intruder ~= nil then
+			if Squad_IsIdle(s.squad) or EOR_Distance(pos, intruder) > 12 then
+				EOR_Order({s.squad}, true, intruder)
+			end
+		elseif EOR_Distance(pos, post) > 14 and (guard.away[s.id] or 0) < time then
+			EOR_Order({s.squad}, false, post)
+		end
+	end
+end
+
+function EOR_WaveTarget(guard, rule, me)
+	local home = EOR_MISSIONS[EOR.mission.number].starts[1]
+	if not rule.all then
+		return home
+	end
+	-- 02: Häuser am Westweg sind das erste Ziel.
+	if EOR.mission.number == 2 then
+		for _, b in ipairs(me.buildings) do
+			if b.key == "house" and b.done and Entity_IsValid(b.id) then
+				local pos = EOR_Sheet(Entity_GetPosition(b.entity))
+				if EOR_Inside(EOR_AREAS.OUTER, pos, 6) then
+					return pos
+				end
+			end
+		end
+	end
+	if guard.wave > 1 and guard.wave % 2 == 0 then
+		return home
+	end
+	return rule.post
+end
+
+-- Rekruten kosten Vorräte und erscheinen am passenden Gebäude.
+function EOR_Draft(guard, strength)
+	local rival, rule = EOR.players[2], guard.rule
+	local time, level = World_GetGameTime(), EOR.players[2].level
+	if time < guard.recruit or strength >= rule.cap[level] then
+		return
+	end
+	guard.recruit = time + rule.train[level]
+	local line = rule.lines[guard.drafted % #rule.lines + 1]
+	guard.drafted = guard.drafted + 1
+	local cost = EOR_LINES[line].cost
+	if not EOR_Has(rival, cost) then
+		return
+	end
+	for _, b in ipairs(rival.buildings) do
+		if b.done and EOR_CanTrain(b, line) and Entity_IsValid(b.id) then
+			EOR_Pay(rival, cost)
+			local pos = Entity_GetPosition(b.entity)
+			EOR_Deploy(rival, line, 1, Util_ScarPos(pos.x, pos.z - 8))
+			return
+		end
+	end
+end

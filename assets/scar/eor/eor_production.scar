@@ -1,0 +1,310 @@
+-- Bestellen, Vormerken, Dauerproduktion und Nachschub.
+
+-- In welchem Gebäude AoE4 unsere Linien ausbildet.
+EOR_TRAINS = {
+	town_center = {"villager"},
+	barracks = {"spearman", "man_at_arms", "landsknecht", "varangian"},
+	archery_range = {"archer", "yeoman", "crossbowman", "hand_cannoneer"},
+	stable = {"horseman", "knight", "ordonnance"},
+	siege_workshop = {"ram", "mangonel", "trebuchet"},
+}
+
+function EOR_ResetProduction(p)
+	p.reserved = {}      -- oberster Eintrag wird zuerst bezahlt
+	p.continuous = {}    -- Liste: {building, line}
+	p.turn = 0           -- reihum
+	p.paused = false
+	p.reinforce = {}     -- Liste: {line, pos}
+	p.known = {}         -- Kennungen lebender Trupps
+	p.idle = {}          -- Gebäude -> {since, told}
+	p.check = nil
+end
+
+function EOR_Housing(p)
+	return Player_GetCurrentPopulation(p.id, CT_Personnel), Player_GetCurrentPopulationCap(p.id, CT_Personnel)
+end
+
+function EOR_QueuedUnits(p)
+	local count = 0
+	for _, b in ipairs(p.buildings) do
+		if b.done and EOR_TRAINS[b.key] ~= nil and Entity_IsValid(b.id) and Entity_HasProductionQueue(b.entity) then
+			count = count + Entity_GetProductionQueueSize(b.entity)
+		end
+	end
+	return count
+end
+
+-- Bezahlt und reiht ein. Ob AoE4 beim Einreihen selbst abbucht, steht nicht in
+-- der Doku. Beim ersten Mal wird deshalb nachgesehen (EOR_CheckCharge).
+function EOR_Queue(p, b, unit)
+	local cost = EOR_LINES[unit.line].cost
+	if EOR.charge_self then
+		EOR_Pay(p, cost)
+	end
+	local before = EOR_Total(p)
+	local ok = EOR_Try("Ausbilden " .. unit.bp, Entity_QueueProductionItemByPBG, b.entity, PITEM_Spawn,
+		BP_GetSquadBlueprint(unit.bp))
+	if not ok then
+		if EOR.charge_self then
+			EOR_Pay(p, cost, 1)
+		end
+		return false
+	end
+	if EOR.charge_self == nil and p.check == nil then
+		p.check = {before = before, cost = cost, at = World_GetGameTime() + 0.4}
+	end
+	return true
+end
+
+function EOR_Total(p)
+	local sum = 0
+	for _, res in ipairs(EOR_RES) do
+		sum = sum + Player_GetResource(p.id, EOR_ResType(res))
+	end
+	return sum
+end
+
+function EOR_CheckCharge(p)
+	if p.check == nil or World_GetGameTime() < p.check.at then
+		return
+	end
+	local price = 0
+	for _, res in ipairs(EOR_RES) do
+		price = price + (p.check.cost[res] or 0)
+	end
+	local free = EOR_Total(p) > p.check.before - price / 2
+	EOR.charge_self = free
+	if free then
+		EOR_Pay(p, p.check.cost)
+	end
+	p.check = nil
+	EOR_Log("Einreihen kostet im Spiel " .. (free and "nichts, der Mod bucht ab" or "bereits den Preis"))
+end
+
+EOR_COMMANDS.order = function(p, ids, line, count, spot)
+	local pos = nil
+	if spot ~= nil and spot ~= "" then
+		local xz = EOR_Split(spot, ",")
+		pos = {x = tonumber(xz[1]), z = tonumber(xz[2])}
+	end
+	local list = EOR_Split(ids, ",")
+	for _ = 1, math.min(5, tonumber(count) or 1) do
+		-- Bestellungen gehen an die kürzeste passende Schlange.
+		local best, length = nil, 0
+		for _, id in ipairs(list) do
+			local b = EOR_FindBuilding(p, tonumber(id))
+			if b ~= nil and b.done and EOR_CanTrain(b, line) then
+				local size = EOR_Load(p, b)
+				if best == nil or size < length then
+					best, length = b, size
+				end
+			end
+		end
+		if best ~= nil and EOR_Variant(p, line) ~= nil then
+			table.insert(p.reserved, {building = best.id, line = line, pos = pos})
+		end
+	end
+	EOR_PayReserved(p)
+end
+
+function EOR_CanTrain(b, line)
+	for _, l in ipairs(EOR_TRAINS[b.key] or {}) do
+		if l == line then
+			return true
+		end
+	end
+	return false
+end
+
+function EOR_Load(p, b)
+	local size = Entity_HasProductionQueue(b.entity) and Entity_GetProductionQueueSize(b.entity) or 0
+	for _, r in ipairs(p.reserved) do
+		if r.building == b.id then
+			size = size + 1
+		end
+	end
+	return size
+end
+
+EOR_COMMANDS.unreserve = function(p, index)
+	index = tonumber(index)
+	if index ~= nil and p.reserved[index] ~= nil then
+		table.remove(p.reserved, index)
+	end
+end
+
+EOR_COMMANDS.continuous = function(p, ids, line)
+	-- Läuft sie an einem der Gebäude, schaltet der Klick alle aus.
+	local list = EOR_Split(ids, ",")
+	local stopped = false
+	for _, id in ipairs(list) do
+		stopped = EOR_StopContinuous(p, tonumber(id), line) or stopped
+	end
+	if stopped then
+		return
+	end
+	for _, id in ipairs(list) do
+		local b = EOR_FindBuilding(p, tonumber(id))
+		if b ~= nil and EOR_CanTrain(b, line) then
+			table.insert(p.continuous, {building = b.id, line = line})
+		end
+	end
+end
+
+function EOR_StopContinuous(p, id, line)
+	for i, c in ipairs(p.continuous) do
+		if c.building == id and c.line == line then
+			table.remove(p.continuous, i)
+			return true
+		end
+	end
+	return false
+end
+
+function EOR_IsContinuous(p, id, line)
+	for _, c in ipairs(p.continuous) do
+		if c.building == id and (line == nil or c.line == line) then
+			return true
+		end
+	end
+	return false
+end
+
+EOR_COMMANDS.pause = function(p)
+	p.paused = not p.paused
+end
+
+function EOR_PayReserved(p)
+	-- Ein vorgemerkter Aufstieg hat Vorrang vor Bestellungen.
+	while #p.reserved > 0 and not p.age_reserved and p.check == nil do
+		local r = p.reserved[1]
+		local b = EOR_FindBuilding(p, r.building)
+		local unit = EOR_Variant(p, r.line)
+		if b == nil or unit == nil then
+			table.remove(p.reserved, 1)
+		else
+			local used, cap = EOR_Housing(p)
+			if not EOR_Has(p, EOR_LINES[r.line].cost) or used + EOR_QueuedUnits(p) >= cap then
+				return
+			end
+			if not EOR_Queue(p, b, unit) then
+				return
+			end
+			if r.pos ~= nil then
+				table.insert(p.reinforce, {line = r.line, pos = r.pos})
+			end
+			table.remove(p.reserved, 1)
+		end
+	end
+end
+
+function EOR_RunContinuous(p)
+	local count = #p.continuous
+	if p.paused or count == 0 or #p.reserved > 0 or p.age_reserved or p.check ~= nil then
+		return
+	end
+	for _ = 1, count do
+		p.turn = p.turn % count + 1
+		local c = p.continuous[p.turn]
+		local b = EOR_FindBuilding(p, c.building)
+		local unit = EOR_Variant(p, c.line)
+		if b == nil then
+			table.remove(p.continuous, p.turn)
+			return
+		end
+		local used, cap = EOR_Housing(p)
+		-- Höchstens eine weitere Einheit im Voraus, bei vollem Wohnraum keine.
+		if unit ~= nil and b.done and Entity_GetProductionQueueSize(b.entity) < 2
+			and used + EOR_QueuedUnits(p) < cap and EOR_Has(p, EOR_LINES[c.line].cost) then
+			EOR_Queue(p, b, unit)
+			return
+		end
+	end
+end
+
+function EOR_ProductionTick()
+	if EOR.over then
+		return
+	end
+	for _, p in ipairs(EOR.players) do
+		if p.alive and p.human then
+			EOR_CheckCharge(p)
+			EOR_PayReserved(p)
+			EOR_RunContinuous(p)
+		end
+	end
+end
+
+-- Neue Trupps, auf die ein Nachschubziel wartet, rücken sofort dorthin aus.
+function EOR_ReinforceTick(p)
+	local now = {}
+	for _, s in ipairs(p.squads) do
+		now[s.id] = true
+		if not p.known[s.id] and s.unit ~= nil then
+			for i, r in ipairs(p.reinforce) do
+				if r.line == s.unit.line then
+					local group = SGroup_CreateIfNotFound("sg_eor_reinforce")
+					SGroup_Clear(group)
+					SGroup_Add(group, s.squad)
+					Cmd_Move(group, Util_ScarPos(r.pos.x, r.pos.z))
+					table.remove(p.reinforce, i)
+					break
+				end
+			end
+		end
+	end
+	p.known = now
+end
+
+-- ------------------------------------------------------------ Untätig melden
+
+EOR_IDLE_AFTER = 60
+EOR_IDLE_AGAIN = 150
+
+function EOR_IdleTick()
+	local time = World_GetGameTime()
+	for _, p in ipairs(EOR.players) do
+		if p.alive and p.human then
+			local used, cap = EOR_Housing(p)
+			local due, first = 0, nil
+			for _, b in ipairs(p.buildings) do
+				if b.done and EOR_TRAINS[b.key] ~= nil and Entity_IsValid(b.id) and Entity_HasProductionQueue(b.entity) then
+					local busy = Entity_GetProductionQueueSize(b.entity) > 0 or EOR_IsContinuous(p, b.id)
+						or #p.reserved > 0 or used >= cap or (b.key == "town_center" and p.aging ~= nil)
+					local idle = p.idle[b.id]
+					if busy then
+						p.idle[b.id] = nil
+					elseif idle == nil then
+						p.idle[b.id] = {since = time, told = -1000}
+					elseif time - idle.since >= EOR_IDLE_AFTER and time - idle.told >= EOR_IDLE_AGAIN then
+						idle.told = time
+						due = due + 1
+						first = first or b
+					end
+				end
+			end
+			if due == 1 then
+				EOR_Say(p.index, EOR_Text("ui.msg_idle", EOR_Text("name." .. first.key)), Entity_GetPosition(first.entity))
+			elseif due > 1 then
+				EOR_Say(p.index, EOR_Text("ui.msg_idle_many", due), Entity_GetPosition(first.entity))
+			end
+		end
+	end
+end
+
+-- Wohnraum: Meldung nur beim Wechsel des Zustands.
+function EOR_HousingTick(p)
+	local used, cap = EOR_Housing(p)
+	local state = "ok"
+	if used >= 200 then
+		state = "max"
+	elseif used >= cap then
+		state = "full"
+	elseif cap - used <= 2 then
+		state = "near"
+	end
+	if state ~= p.housing and state ~= "ok" and p.human then
+		EOR_Say(p.index, EOR_Text("ui.msg_" .. state))
+	end
+	p.housing = state
+end

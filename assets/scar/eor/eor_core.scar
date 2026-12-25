@@ -1,0 +1,363 @@
+-- Zustand, Texte, Befehlsweg und Bestandsaufnahme.
+--
+-- Zwei Regeln halten eine Netzpartie gleich:
+-- 1. Alles, was den Spielstand ändert, läuft auf jedem Rechner gleich ab und
+--    benutzt Listen (ipairs), nie die zufällige Reihenfolge von pairs.
+-- 2. Klicks passieren nur auf einem Rechner. Sie reisen als Nachricht
+--    (Command_PlayerBroadcastMessage) zu allen und wirken erst dort.
+
+EOR = {
+	ready = false,
+	mode = "wait",      -- wait, free, campaign
+	rps = false,
+	players = {},
+	messages = {},      -- nur Anzeige
+	errors = 0,
+	over = false,
+	mission = nil,
+}
+
+EOR_MESSAGE_TYPE = 4711
+EOR_RES = {"food", "wood", "gold", "stone"}
+
+function EOR_Log(text)
+	print("[EoR] " .. tostring(text))
+end
+
+-- Ein falscher Bauplanname soll eine Zeile im Protokoll kosten, nicht die Partie.
+function EOR_Try(label, f, ...)
+	if pcall == nil then
+		return f(...)
+	end
+	local ok, result = pcall(f, ...)
+	if ok then
+		return result
+	end
+	EOR.errors = EOR.errors + 1
+	EOR_Log("FEHLER " .. label .. ": " .. tostring(result))
+	return nil
+end
+
+function EOR_ResType(name)
+	if name == "food" then return RT_Food end
+	if name == "wood" then return RT_Wood end
+	if name == "gold" then return RT_Gold end
+	return RT_Stone
+end
+
+-- Text aus der Sprachdatei. Weitere Werte füllen %1TEXT% bis %4TEXT%.
+function EOR_Text(key, a, b, c, d)
+	local number = EOR_TEXT[key]
+	if number == nil then
+		EOR_Log("Text fehlt: " .. tostring(key))
+		number = EOR_TEXT["ui.mod"]
+	end
+	local id = "$" .. EOR_GUID .. ":" .. number
+	if a == nil then
+		return Loc_GetString(id)
+	end
+	return Loc_FormatText(id, EOR_Arg(a), EOR_Arg(b), EOR_Arg(c), EOR_Arg(d))
+end
+
+function EOR_Arg(value)
+	if type(value) == "number" then
+		return Loc_FormatInteger(math.floor(value + 0.5))
+	end
+	return value
+end
+
+-- Volk der Partie als eng, fre, hre oder byz. Andere Völker behalten ihre Werte.
+function EOR_Realm(player)
+	local name = string.lower(tostring(Player_GetRaceName(player)))
+	if string.find(name, "engl", 1, true) then return "eng" end
+	if string.find(name, "french", 1, true) then return "fre" end
+	if name == "hre" or string.find(name, "holy", 1, true) then return "hre" end
+	if string.find(name, "byzant", 1, true) then return "byz" end
+	return nil
+end
+
+function EOR_BuildPlan(bp, realm)
+	return (string.gsub(bp, "_CC$", "_" .. realm))
+end
+
+-- Nachschlagen: Bauplanname -> Eintrag aus EOR_UNITS oder EOR_BUILDINGS
+EOR_UNIT_BY_BP = {}
+EOR_BUILDING_BY_BP = {}
+for _, realm in ipairs({"eng", "fre", "hre", "byz"}) do
+	for _, unit in ipairs(EOR_UNITS[realm]) do
+		EOR_UNIT_BY_BP[unit.bp] = unit
+	end
+	for _, building in ipairs(EOR_BUILDINGS) do
+		EOR_BUILDING_BY_BP[EOR_BuildPlan(building.bp, realm)] = building
+	end
+end
+
+function EOR_Seat(index)
+	return EOR.players[index]
+end
+
+function EOR_LocalSeat()
+	local me = Game_GetLocalPlayer()
+	for _, p in ipairs(EOR.players) do
+		if p.id == me then
+			return p
+		end
+	end
+	return nil
+end
+
+-- ---------------------------------------------------------------- Befehlsweg
+
+-- Vom Klick zu allen Rechnern: "eor|Platz|Befehl|Wert|Wert..."
+function EOR_Send(command, ...)
+	local p = EOR_LocalSeat()
+	if p == nil or UI_IsReplay() then
+		return
+	end
+	local text = "eor|" .. p.index .. "|" .. command
+	for _, value in ipairs({...}) do
+		text = text .. "|" .. tostring(value)
+	end
+	Command_PlayerBroadcastMessage(p.id, p.id, EOR_MESSAGE_TYPE, text)
+end
+
+function EOR_Split(text, mark)
+	local parts = {}
+	local from = 1
+	while true do
+		local at = string.find(text, mark, from, true)
+		if at == nil then
+			table.insert(parts, string.sub(text, from))
+			return parts
+		end
+		table.insert(parts, string.sub(text, from, at - 1))
+		from = at + 1
+	end
+end
+
+-- Die Feldnamen des Ereignisses stehen nicht in der Doku. Gesucht wird daher
+-- das Textfeld mit unserem Kennwort.
+function EOR_OnBroadcast(context)
+	for _, value in pairs(context) do
+		if type(value) == "string" and string.sub(value, 1, 4) == "eor|" then
+			EOR_Receive(EOR_Split(value, "|"))
+			return
+		end
+	end
+end
+
+EOR_COMMANDS = {}
+
+function EOR_Receive(parts)
+	local p = EOR_Seat(tonumber(parts[2]))
+	local handler = EOR_COMMANDS[parts[3]]
+	if p == nil or handler == nil or EOR.over then
+		return
+	end
+	handler(p, parts[4], parts[5], parts[6], parts[7])
+end
+
+-- ---------------------------------------------------------- Bestandsaufnahme
+
+function EOR_IsFinished(entity)
+	return Entity_GetBuildingProgress(entity) >= 1 and not Entity_IsUnderConstruction(entity)
+end
+
+function EOR_Scan(p)
+	p.buildings = {}
+	p.squads = {}
+	if not p.alive then
+		return
+	end
+	EGroup_ForEach(Player_GetEntities(p.id), function(_, _, entity)
+		local entry = EOR_BUILDING_BY_BP[BP_GetName(Entity_GetBlueprint(entity))]
+		local center = Entity_IsOfType(entity, "town_center")
+		if entry ~= nil or center then
+			table.insert(p.buildings, {
+				id = Entity_GetID(entity),
+				entity = entity,
+				key = center and "town_center" or entry.key,
+				entry = entry,
+				done = EOR_IsFinished(entity),
+			})
+		end
+	end)
+	SGroup_ForEach(Player_GetSquads(p.id), function(_, _, squad)
+		local bp = BP_GetName(Squad_GetBlueprint(squad))
+		table.insert(p.squads, {
+			id = Squad_GetID(squad),
+			squad = squad,
+			bp = bp,
+			unit = EOR_UNIT_BY_BP[bp],
+		})
+	end)
+end
+
+function EOR_CountBuildings(p, key, done)
+	local count = 0
+	for _, b in ipairs(p.buildings) do
+		if b.key == key and (b.done or not done) then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+function EOR_CountLine(p, line)
+	local count = 0
+	for _, s in ipairs(p.squads) do
+		if s.unit ~= nil and s.unit.line == line then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+function EOR_FindBuilding(p, id)
+	for _, b in ipairs(p.buildings) do
+		if b.id == id and Entity_IsValid(id) then
+			return b
+		end
+	end
+	return nil
+end
+
+function EOR_Distance(a, b)
+	local dx = a.x - b.x
+	local dz = a.z - b.z
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+-- ------------------------------------------------------------------- Vorräte
+
+function EOR_Has(p, cost)
+	for _, res in ipairs(EOR_RES) do
+		if (cost[res] or 0) > 0 and Player_GetResource(p.id, EOR_ResType(res)) < cost[res] then
+			return false
+		end
+	end
+	return true
+end
+
+-- Gutschriften und Abbuchungen des Mods zählen nicht als abgeliefert.
+function EOR_Pay(p, cost, sign)
+	for _, res in ipairs(EOR_RES) do
+		local amount = (cost[res] or 0) * (sign or -1)
+		if amount ~= 0 then
+			local have = Player_GetResource(p.id, EOR_ResType(res))
+			Player_SetResource(p.id, EOR_ResType(res), math.max(0, have + amount))
+			p.seen[res] = math.max(0, (p.seen[res] or have) + amount)
+		end
+	end
+end
+
+-- ------------------------------------------------------------------ Meldungen
+
+-- seat = nil: an alle. where = Ort für den Sprung mit der Kamera.
+function EOR_Say(seat, text, where)
+	local me = EOR_LocalSeat()
+	if me == nil or (seat ~= nil and seat ~= me.index) then
+		return
+	end
+	table.insert(EOR.messages, 1, {text = text, where = where, ends = World_GetGameTime() + 12})
+	while #EOR.messages > 4 do
+		table.remove(EOR.messages)
+	end
+end
+
+-- --------------------------------------------------------------------- Ablauf
+
+function EOR_OnGameSetup()
+end
+
+function EOR_OnInit()
+	for i = 1, World_GetPlayerCount() do
+		local id = World_GetPlayerAt(i)
+		EOR.players[i] = {
+			index = i,
+			id = id,
+			realm = EOR_Realm(id),
+			human = not AI_IsAIPlayer(id),
+			alive = true,
+			age = 1,
+			seen = {},
+			buildings = {},
+			squads = {},
+			base = {},      -- gemessene AoE4-Lebenspunkte je Bauplan
+			tuned = {},     -- Kennung -> Bauplan und Faktor
+		}
+		local p = EOR.players[i]
+		EOR_ResetProduction(p)
+		EOR_ResetDiplomacy(p)
+		EOR_ResetScore(p)
+	end
+	Rule_AddGlobalEvent(EOR_OnBroadcast, GE_BroadcastMessage)
+	Rule_AddGlobalEvent(EOR_OnEntityKilled, GE_EntityKilled)
+	Rule_AddGlobalEvent(EOR_OnSquadKilled, GE_SquadKilled)
+	Rule_AddOneShot(EOR_Begin, 1)
+end
+
+function EOR_Begin()
+	for _, p in ipairs(EOR.players) do
+		EOR_DetectAge(p)
+		EOR_ApplyRealm(p)
+		EOR_Scan(p)
+		EOR_StartVillage(p)
+		EOR_StartFlock(p)
+		EOR_Scan(p)
+		EOR_ScoreStart(p)
+	end
+	EOR_Try("Karte aufdecken", FOW_RevealAll)
+	EOR.ready = true
+	EOR.started = World_GetGameTime()
+	EOR_StartRivals()
+	-- Bis zur Wahl der Partie ruht der Computer.
+	for _, p in ipairs(EOR.players) do
+		if not p.human then
+			AI_Enable(p.id, false)
+		end
+	end
+	EOR_UI_Create()
+	Rule_AddOneShot(EOR_SelfTest, 2)
+	Rule_AddInterval(EOR_Second, 1)
+	Rule_AddInterval(EOR_ProductionTick, 0.5)
+	Rule_AddInterval(EOR_UI_Refresh, 0.5)
+end
+
+function EOR_Second()
+	if EOR.over then
+		Rule_RemoveMe()
+		return
+	end
+	for _, p in ipairs(EOR.players) do
+		EOR_Scan(p)
+		if p.alive then
+			EOR_TuneHealth(p)
+			EOR_AgeTick(p)
+			EOR_ScoreTick(p)
+			EOR_ReinforceTick(p)
+			EOR_HousingTick(p)
+			EOR_FlockTick(p)
+		end
+	end
+	EOR_DiplomacyTick()
+	EOR_RivalsTick()
+	EOR_CampaignTick()
+	EOR_IdleTick()
+	EOR_VictoryTick()
+end
+
+function EOR_OnGameOver()
+	EOR.over = true
+	Rule_Remove(EOR_ProductionTick)
+	Rule_RemoveGlobalEvent(EOR_OnBroadcast)
+	Rule_RemoveGlobalEvent(EOR_OnEntityKilled)
+	Rule_RemoveGlobalEvent(EOR_OnSquadKilled)
+	EOR_UI_Refresh()
+	Rule_Remove(EOR_UI_Refresh)
+end
+
+-- Nach dem Laden eines Spielstands fehlt die Oberfläche, der Zustand ist da.
+function EOR_OnGameRestore()
+	EOR_UI_Create()
+end

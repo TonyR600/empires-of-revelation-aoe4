@@ -1,0 +1,165 @@
+﻿ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
+11,,,,name.age_1,,Siedlung
+12,,,,name.age_2,,Ringwall
+13,,,,name.age_3,,Festung
+14,,,,name.age_4,,Großreich
+15,,,,name.villager_1,,Dorfbewohner
+16,,,,name.spearman_1,,Speerträger
+17,,,,name.spearman_2,,Wehrspieß
+18,,,,name.spearman_3,,Pikenier
+19,,,,name.spearman_4,,Hellebarde
+20,,,,name.archer_1,,Wildhüter
+21,,,,name.archer_2,,Kurzbogen
+22,,,,name.archer_3,,Freischütz
+23,,,,name.archer_4,,Langbogen
+24,,,,name.horseman_1,,Knappe
+25,,,,name.horseman_2,,Reiter
+26,,,,name.horseman_3,,Kavallerist
+27,,,,name.horseman_4,,Husar
+28,,,,name.man_at_arms_2,,Sergent
+29,,,,name.man_at_arms_3,,Schwertmann
+30,,,,name.man_at_arms_4,,Vollharnisch
+31,,,,name.crossbowman_2,,Armbrust
+32,,,,name.crossbowman_3,,Pavese
+33,,,,name.crossbowman_4,,Arbaleste
+34,,,,name.knight_3,,Lanzier
+35,,,,name.knight_4,,Bannerherr
+36,,,,name.hand_cannoneer_4,,Handbüchse
+37,,,,name.ram_3,,Rammbock
+38,,,,name.ram_4,,Torbrecher
+39,,,,name.mangonel_3,,Katapult
+40,,,,name.mangonel_4,,Mangonel
+41,,,,name.trebuchet_4,,Blide
+42,,,,name.yeoman_3,,Yeoman
+43,,,,name.yeoman_4,,Königswache
+44,,,,name.ordonnance_3,,Chevalier
+45,,,,name.ordonnance_4,,Gendarm
+46,,,,name.landsknecht_3,,Landsknecht
+47,,,,name.landsknecht_4,,Hauptmann
+48,,,,name.varangian_3,,Waräger
+49,,,,name.varangian_4,,Axtgarde
+50,,,,name.town_center,,Dorfzentrum
+51,,,,name.house,,Haus
+52,,,,name.mill,,Mühle
+53,,,,name.lumber_camp,,Holzfällerlager
+54,,,,name.mining_camp,,Bergarbeiterlager
+55,,,,name.farm,,Feld
+56,,,,name.hen_yard,,Hühnerhof
+57,,,,name.hen,,Huhn
+58,,,,name.barracks,,Kaserne
+59,,,,name.archery_range,,Schießstand
+60,,,,name.stable,,Stall
+61,,,,name.blacksmith,,Schmiede
+62,,,,name.siege_workshop,,Belagerungswerkstatt
+63,,,,name.tower,,Wachturm
+64,,,,name.wall,,Steinmauer
+65,,,,name.gate,,Tor
+66,,,,name.castle,,Burg
+67,,,,name.university,,Universität
+68,,,,name.palisade,,Palisade
+69,,,,name.rider_snare,,Hufschlinge
+70,,,,name.foot_snare,,Trittgeflecht
+71,,,,name.melee,,Klingen
+72,,,,name.ranged,,Geschosse
+73,,,,name.mail,,Kettenzeug
+74,,,,name.shields,,Schilde
+75,,,,name.pike_circle,,Spießkreis
+76,,,,name.notched_bolts,,Kerbbolzen
+77,,,,name.flanking,,Flankenritt
+78,,,,name.breaching,,Bruchkunde
+79,,,,name.archery_court,,Schützenhöfe
+80,,,,name.royal_stud,,Krongestüt
+81,,,,name.field_muster,,Feldmusterung
+82,,,,name.palace_guard,,Palastwache
+83,,,,name.twin_gallery,,Doppelscharten
+84,,,,name.winch,,Zugwinde
+85,,,,ui.mod,,Empires of Revelation
+86,,,,ui.goal,,Verteidige dein letztes fertiges Dorfzentrum
+87,,,,ui.free,,Freies Spiel
+88,,,,ui.rps,,"Schere, Stein, Papier"
+89,,,,ui.campaign,,Kampagne
+90,,,,ui.host_picks,,Der erste Platz wählt die Partie.
+91,,,,ui.production,,Produktion
+92,,,,ui.continuous,,Dauerproduktion
+93,,,,ui.paused,,Dauerproduktion pausiert
+94,,,,ui.pause,,Anhalten
+95,,,,ui.reserved,,Vorgemerkt
+96,,,,ui.reinforce,,Nachschub zur Auswahl
+97,,,,ui.reinforce_set,,Nachschub kommt hierher
+98,,,,ui.pick_building,,Wähle ein Produktionsgebäude
+99,,,,ui.workers,,Arbeiter
+100,,,,ui.food,,Nahrung
+101,,,,ui.wood,,Holz
+102,,,,ui.gold,,Gold
+103,,,,ui.stone,,Stein
+104,,,,ui.points,,Punkte
+105,,,,ui.final_score,,Endstand
+106,,,,ui.diplomacy,,Diplomatie
+107,,,,ui.dip_enemy,,Feind
+108,,,,ui.dip_ally,,Verbündet
+109,,,,ui.dip_offer_out,,Dein Angebot läuft noch %1TEXT% s
+110,,,,ui.dip_offer_in,,Bietet dir ein Bündnis an · noch %1TEXT% s
+111,,,,ui.dip_notice_out,,Von dir gekündigt · Feinde in %1TEXT% s
+112,,,,ui.dip_notice_in,,Hat gekündigt · Feinde in %1TEXT% s
+113,,,,ui.dip_cooldown,,Neues Angebot in %1TEXT% s
+114,,,,ui.dip_three,,Erst ab drei Reichen
+115,,,,ui.dip_out,,Ausgeschieden
+116,,,,ui.dip_offer,,Bündnis anbieten
+117,,,,ui.dip_accept,,Annehmen
+118,,,,ui.dip_withdraw,,Angebot zurückziehen
+119,,,,ui.dip_renounce,,Bündnis kündigen
+120,,,,ui.dip_keep,,Kündigung zurücknehmen
+121,,,,ui.age_up,,Aufstieg: %1TEXT%
+122,,,,ui.age_cost,,"%1TEXT% Nahrung, %2TEXT% Gold"
+123,,,,ui.age_running,,Aufstieg: %1TEXT% · noch %2TEXT% s
+124,,,,ui.age_reserved,,"Vorgemerkt: %1TEXT% · es fehlen %2TEXT% Nahrung, %3TEXT% Gold"
+125,,,,ui.age_max,,Höchstes Zeitalter erreicht
+126,,,,ui.msg_age,,%1TEXT% erreicht: %2TEXT%
+127,,,,ui.msg_idle,,%1TEXT% untätig
+128,,,,ui.msg_idle_many,,Untätige Produktionsgebäude: %1TEXT%
+129,,,,ui.msg_out,,%1TEXT% ist ausgeschieden
+130,,,,ui.msg_offer,,Bündnisangebot von %1TEXT%
+131,,,,ui.msg_allied,,%1TEXT% und %2TEXT% sind verbündet
+132,,,,ui.msg_unallied,,%1TEXT% und %2TEXT% sind Feinde
+133,,,,ui.msg_worker_none,,Kein freies Vorkommen in der Nähe
+134,,,,ui.msg_brood,,Nachwuchs in der Herde
+135,,,,ui.msg_no_realm,,Dieses Volk gibt es in Empires of Revelation nicht. Es spielt mit seinen AoE4-Werten.
+136,,,,ui.msg_check_ok,,Selbsttest: alle %1TEXT% Kosten stimmen
+137,,,,ui.msg_check_bad,,Selbsttest: %1TEXT% von %2TEXT% Kosten weichen ab
+138,,,,ui.msg_mission_seats,,Die Kampagne braucht genau einen Menschen und einen Computergegner.
+139,,,,ui.msg_mission_realm,,Der Einsatz ist für ein anderes Volk gedacht. Werte und Namen folgen deinem Volk.
+140,,,,ui.msg_mission_place,,%1TEXT% Gebäude fanden auf dieser Karte keinen Platz
+141,,,,ui.goal_village_near,,Wachdorf am nahen Aufstieg räumen
+142,,,,ui.goal_village_far,,Wachdorf am fernen Aufstieg räumen
+143,,,,ui.intro,,Vorspann
+144,,,,ui.close,,Schließen
+145,,,,ui.next,,Weiter
+146,,,,ui.opponent,,Gegner: %1TEXT%
+147,,,,mission.1,,Wie weit noch?
+148,,,,officer.1,,Richard I. Löwenherz
+149,,,,mission.2,,Der Markt auf der Treppe
+150,,,,officer.2,,Eduard III.
+151,,,,mission.3,,Der Wald hinter den Häusern
+152,,,,officer.3,,Philipp II. August
+153,,,,mission.4,,Die schmale Kehre
+154,,,,officer.4,,Ludwig IX.
+155,,,,mission.5,,Die zwei Aufstiege
+156,,,,officer.5,,Otto I.
+157,,,,mission.6,,Das andere Ende der Straße
+158,,,,officer.6,,Friedrich I. Barbarossa
+159,,,,intro.1,,"Seit einem Jahr verschwinden Orte. Es geschieht immer in einer Neumondnacht. Am Abend steht ein Dorf noch da. Am Morgen ist es fort, mit allen, die darin waren."
+160,,,,intro.2,,"An seiner Stelle taucht ein Ort aus alter Zeit auf, mit seinen Menschen und oft mit ihrem König. Für sie ist nur eine Nacht vergangen. Beim nächsten Neumond verschwindet der Ort wieder, mit allen darin. Nur wer dann nicht zu Hause ist, bleibt zurück."
+161,,,,intro.3,,"Dieses Land hat in tausend Jahren oft den Herrscher gewechselt. Engländer, Franzosen, Kaiser des Reichs und Kaiser von Byzanz haben hier regiert. Wer zurückkommt, hält das Land für seines. So kämpfen sogar Engländer gegen einen englischen König."
+162,,,,intro.4,,"Ich bin Venn, Vermesser. Ich habe Karten aus allen Jahrhunderten verglichen. Ein Höhenrücken sieht auf jeder gleich aus: der Grat. Er ist nie verschwunden. Was beim Neumond auf dem Grat steht, bleibt."
+163,,,,intro.5,,"Auf dem Grat steht eine Treppe, die ins Leere führt. Sie gehörte zu einer Stadt neben dem Grat. Die Stadt ist verschwunden. Nur die Treppe stand auf dem Grat und ist geblieben. Neben ihr ist Platz für eine neue Stadt."
+164,,,,intro.6,,"Eda ist Zimmerin in unserem Tal. Sie hat den Türpfosten ihres Hauses ausgebaut, darin sind die Größen ihrer Kinder eingeritzt. Unser Tal liegt nicht auf dem Grat, und der Neumond ist nah. „Wie weit noch?“, fragt sie."
+165,,,,intro.7,,"Wir bauen eine Stadt auf dem Grat, mit einem Viertel für jedes der vier Reiche. Wer kommt, soll bleiben dürfen. Ich kenne die Wege. Du führst die Wache. Ihre Soldaten kommen immer aus dem Volk, das gerade zu uns unterwegs ist."
+166,,,,goal.white_line,,Aus dem Tal
+167,,,,goal.stake_arrived,,An der Treppe angekommen
+168,,,,goal.house_inner,,Haus am Innenwald
+169,,,,goal.house_outer,,Haus am Westweg
+170,,,,goal.gate_broken,,Tor am Felsen zerstört
+171,,,,goal.gathering,,Dorfbewohner am geräumten Sammelplatz
+172,,,,goal.center_north,,Dorfzentrum am Nordplatz
+173,,,,goal.center_south,,Dorfzentrum am Südplatz
+174,,,,goal.destroy_enemy_town,,Letztes gegnerisches Dorfzentrum zerstören

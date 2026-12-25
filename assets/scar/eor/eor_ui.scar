@@ -1,0 +1,439 @@
+-- Oberfläche: ein Startfenster, Meldungen links, eine Leiste rechts.
+-- Nur Anzeige. Klicks gehen über EOR_Send an alle Rechner.
+--
+-- Die Knopfnamen sind fest, weil XAML nur vorhandene Felder binden kann:
+-- XAML "{Binding [prod1]}" liest das Feld prod1 aus EOR_UI_Context.
+
+EOR_UI = {name = "EOR_Panel", open = true, page = 0, spot = nil, commands = nil}
+EOR_SLOTS = {production = 6, reserved = 4, seats = 8, messages = 4, goals = 3, missions = 6}
+
+-- ------------------------------------------------------------------- Bausteine
+
+function EOR_X_Text(field, size, color, extra)
+	return '<TextBlock Text="{Binding [' .. field .. ']}" FontSize="' .. size .. '" Foreground="' .. color
+		.. '" TextWrapping="Wrap" ' .. (extra or "") .. "/>"
+end
+
+function EOR_X_Show(field)
+	return 'Visibility="{Binding [' .. field .. '], Converter={StaticResource BoolToVis}}"'
+end
+
+function EOR_X_Button(command, inner, extra)
+	return '<Button Command="{Binding [command][' .. command .. ']}" Background="#CC2B2118" BorderBrush="#FFB08D4A" '
+		.. 'BorderThickness="1" Margin="1" Padding="4,1" ' .. (extra or "") .. ">" .. inner .. "</Button>"
+end
+
+function EOR_X_Sign(sign)
+	return '<TextBlock Text="' .. sign .. '" FontSize="15" Foreground="#FFF1E4C4" HorizontalAlignment="Center"/>'
+end
+
+EOR_CREAM = "#FFF1E4C4"
+EOR_GOLD = "#FFE0B55A"
+EOR_DIM = "#FFBBAE93"
+
+function EOR_X_Head(field)
+	return EOR_X_Text(field, 14, EOR_GOLD, 'Margin="0,8,0,2" FontWeight="Bold"')
+end
+
+function EOR_X_Row(show, columns, cells)
+	local x = "<Grid " .. (show and EOR_X_Show(show) or "") .. "><Grid.ColumnDefinitions>"
+	for _, width in ipairs(columns) do
+		x = x .. '<ColumnDefinition Width="' .. width .. '"/>'
+	end
+	x = x .. "</Grid.ColumnDefinitions>"
+	for i, cell in ipairs(cells) do
+		x = x .. '<Grid Grid.Column="' .. (i - 1) .. '" VerticalAlignment="Center">' .. cell .. "</Grid>"
+	end
+	return x .. "</Grid>"
+end
+
+function EOR_X_Panel()
+	local x = EOR_X_Button("age", "<StackPanel>" .. EOR_X_Text("age_title", 14, EOR_CREAM)
+		.. EOR_X_Text("age_cost", 12, EOR_DIM) .. "</StackPanel>")
+
+	x = x .. "<StackPanel " .. EOR_X_Show("mission_show") .. ">" .. EOR_X_Head("mission_title") .. EOR_X_Text("mission_rival", 12, EOR_DIM)
+	for i = 1, EOR_SLOTS.goals do
+		x = x .. "<Grid " .. EOR_X_Show("goal" .. i .. "_show") .. ">" .. EOR_X_Button("goal" .. i,
+			EOR_X_Row(nil, {"*", "Auto"}, {EOR_X_Text("goal" .. i, 13, EOR_CREAM), EOR_X_Text("goal" .. i .. "_count", 13, EOR_GOLD)}),
+			'HorizontalContentAlignment="Stretch"') .. "</Grid>"
+	end
+	x = x .. "</StackPanel>"
+
+	x = x .. EOR_X_Head("t_workers")
+	for _, res in ipairs(EOR_RES) do
+		x = x .. EOR_X_Row(nil, {"*", "34", "28", "28"}, {
+			EOR_X_Text("t_" .. res, 13, EOR_CREAM),
+			EOR_X_Text("work_" .. res, 13, EOR_GOLD),
+			EOR_X_Button("less_" .. res, EOR_X_Sign("−")),
+			EOR_X_Button("more_" .. res, EOR_X_Sign("+")),
+		})
+	end
+
+	x = x .. EOR_X_Head("t_production") .. "<Grid " .. EOR_X_Show("pick_show") .. ">" .. EOR_X_Text("t_pick", 12, EOR_DIM) .. "</Grid>"
+	for i = 1, EOR_SLOTS.production do
+		x = x .. EOR_X_Row("prod" .. i .. "_show", {"*", "34"}, {
+			EOR_X_Button("order" .. i, EOR_X_Row(nil, {"*", "Auto"}, {
+				EOR_X_Text("prod" .. i, 13, EOR_CREAM), EOR_X_Text("prod" .. i .. "_count", 13, EOR_GOLD)}),
+				'HorizontalContentAlignment="Stretch"'),
+			EOR_X_Button("loop" .. i, '<TextBlock Text="∞" FontSize="16" Foreground="{Binding [prod' .. i .. '_loop]}"/>'),
+		})
+	end
+	x = x .. EOR_X_Row(nil, {"*", "*"}, {
+		EOR_X_Button("pause", EOR_X_Text("pause", 12, EOR_CREAM)),
+		EOR_X_Button("spot", EOR_X_Text("spot", 12, EOR_CREAM)),
+	})
+	x = x .. "<Grid " .. EOR_X_Show("res1_show") .. ">" .. EOR_X_Head("t_reserved") .. "</Grid>"
+	for i = 1, EOR_SLOTS.reserved do
+		x = x .. EOR_X_Row("res" .. i .. "_show", {"*", "28"}, {
+			EOR_X_Text("res" .. i, 13, EOR_CREAM), EOR_X_Button("drop" .. i, EOR_X_Sign("×"))})
+	end
+
+	x = x .. EOR_X_Head("t_points")
+	for i = 1, EOR_SLOTS.seats do
+		x = x .. EOR_X_Row("seat" .. i .. "_show", {"*", "80", "50"}, {
+			'<TextBlock Text="{Binding [seat' .. i .. ']}" FontSize="13" Foreground="{Binding [seat' .. i .. '_color]}"/>',
+			EOR_X_Text("seat" .. i .. "_age", 12, EOR_DIM), EOR_X_Text("seat" .. i .. "_points", 13, EOR_GOLD)})
+	end
+
+	x = x .. "<StackPanel " .. EOR_X_Show("pacts_show") .. ">" .. EOR_X_Head("t_diplomacy")
+	for i = 1, EOR_SLOTS.seats do
+		x = x .. "<Grid " .. EOR_X_Show("pact" .. i .. "_show") .. "><StackPanel>"
+			.. EOR_X_Row(nil, {"*", "Auto"}, {EOR_X_Text("pact" .. i, 13, EOR_CREAM),
+				"<Grid " .. EOR_X_Show("pact" .. i .. "_can") .. ">" .. EOR_X_Button("pact" .. i, EOR_X_Text("pact" .. i .. "_do", 12, EOR_CREAM)) .. "</Grid>"})
+			.. EOR_X_Text("pact" .. i .. "_state", 11, EOR_DIM) .. "</StackPanel></Grid>"
+	end
+	return x .. "</StackPanel>"
+end
+
+function EOR_X_Start()
+	local x = EOR_X_Text("t_mod", 22, EOR_GOLD) .. EOR_X_Text("t_goal", 13, EOR_CREAM, 'Margin="0,2,0,8"')
+		.. "<StackPanel " .. EOR_X_Show("host_show") .. ">"
+		.. EOR_X_Button("free", EOR_X_Text("t_free", 15, EOR_CREAM))
+		.. EOR_X_Button("rps", EOR_X_Text("t_rps", 15, EOR_CREAM))
+		.. EOR_X_Head("t_campaign") .. EOR_X_Button("intro", EOR_X_Text("t_intro", 13, EOR_CREAM))
+	for i = 1, EOR_SLOTS.missions do
+		x = x .. EOR_X_Button("mission" .. i, EOR_X_Text("mission" .. i, 14, EOR_CREAM))
+	end
+	return x .. "</StackPanel><Grid " .. EOR_X_Show("guest_show") .. ">" .. EOR_X_Text("t_host", 13, EOR_CREAM) .. "</Grid>"
+end
+
+function EOR_X_All()
+	local frame = 'Background="#E61C1610" BorderBrush="#FFB08D4A" BorderThickness="1" Padding="10" '
+	local x = '<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" '
+		.. 'xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'
+		.. '<Grid.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>'
+		.. '<ResourceDictionary Source="pack://application:,,,ui/Resources/HUDResources.xaml"/>'
+		.. '</ResourceDictionary.MergedDictionaries></ResourceDictionary></Grid.Resources>'
+	-- Meldungen
+	x = x .. '<StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,220,0,0" Width="330">'
+	for i = 1, EOR_SLOTS.messages do
+		x = x .. "<Grid " .. EOR_X_Show("msg" .. i .. "_show") .. ">"
+			.. EOR_X_Button("msg" .. i, EOR_X_Text("msg" .. i, 14, EOR_CREAM), 'HorizontalContentAlignment="Left"') .. "</Grid>"
+	end
+	x = x .. "</StackPanel>"
+	-- Leiste
+	x = x .. '<StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,90,16,0" Width="290">'
+		.. EOR_X_Button("toggle", EOR_X_Text("t_mod", 13, EOR_GOLD))
+		.. "<Border " .. frame .. EOR_X_Show("panel_show") .. "><StackPanel>" .. EOR_X_Panel() .. "</StackPanel></Border></StackPanel>"
+	-- Startfenster und Vorspann
+	x = x .. '<Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="460" ' .. frame .. EOR_X_Show("start_show")
+		.. "><StackPanel>" .. EOR_X_Start() .. "</StackPanel></Border>"
+	x = x .. '<Border HorizontalAlignment="Center" VerticalAlignment="Center" Width="560" ' .. frame .. EOR_X_Show("intro_show")
+		.. "><StackPanel>" .. EOR_X_Head("t_intro") .. EOR_X_Text("intro", 16, EOR_CREAM, 'Margin="0,4,0,10"')
+		.. EOR_X_Row(nil, {"*", "*"}, {EOR_X_Button("intro_close", EOR_X_Text("t_close", 13, EOR_CREAM)),
+			EOR_X_Button("intro", EOR_X_Text("t_next", 13, EOR_CREAM))})
+		.. "</StackPanel></Border>"
+	return x .. "</Grid>"
+end
+
+-- ----------------------------------------------------------------------- Klicks
+
+EOR_CLICKS = {}
+
+-- AoE4 ruft eine globale Funktion beim Namen. Je Knopf entsteht daher eine.
+function EOR_Click(name, action)
+	EOR_CLICKS[name] = action
+	_G["EOR_Click_" .. name] = function()
+		local p = EOR_LocalSeat()
+		if p ~= nil and not UI_IsReplay() then
+			action(p, UI_IsQueueModifierDown() and 5 or 1)
+			EOR_UI_Refresh()
+		end
+	end
+end
+
+function EOR_Selection(p)
+	local group = EGroup_CreateIfNotFound("eg_eor_selected")
+	Misc_GetSelectedEntities(group, false)
+	local ids, key = {}, nil
+	EGroup_ForEach(group, function(_, _, entity)
+		local b = EOR_FindBuilding(p, Entity_GetID(entity))
+		if b ~= nil and b.done and EOR_TRAINS[b.key] ~= nil and (key == nil or key == b.key) then
+			key = b.key
+			table.insert(ids, b.id)
+		end
+	end)
+	return ids, key
+end
+
+-- Linien, die das gewählte Gebäude im jetzigen Zeitalter ausbildet.
+function EOR_SelectionLines(p, key)
+	local list = {}
+	for _, line in ipairs(EOR_TRAINS[key] or {}) do
+		local unit = EOR_Variant(p, line)
+		if unit ~= nil then
+			table.insert(list, {line = line, unit = unit})
+		end
+	end
+	return list
+end
+
+function EOR_SelectionCenter()
+	local group = SGroup_CreateIfNotFound("sg_eor_selected")
+	Misc_GetSelectedSquads(group, false)
+	if SGroup_CountSpawned(group) == 0 then
+		return nil
+	end
+	local pos = Util_GetPosition(group)
+	return math.floor(pos.x) .. "," .. math.floor(pos.z)
+end
+
+function EOR_DefineClicks()
+	EOR_Click("toggle", function() EOR_UI.open = not EOR_UI.open end)
+	EOR_Click("age", function() EOR_Send("age") end)
+	EOR_Click("pause", function() EOR_Send("pause") end)
+	EOR_Click("free", function() EOR_Send("start", "free") end)
+	EOR_Click("rps", function() EOR_Send("start", "rps") end)
+	EOR_Click("intro", function()
+		EOR_UI.page = EOR_UI.page % 7 + 1
+	end)
+	EOR_Click("intro_close", function() EOR_UI.page = 0 end)
+	-- Nachschub: Mitte der gewählten Truppen merken, zweiter Klick löscht.
+	EOR_Click("spot", function()
+		EOR_UI.spot = EOR_UI.spot == nil and EOR_SelectionCenter() or nil
+	end)
+	for i = 1, EOR_SLOTS.missions do
+		EOR_Click("mission" .. i, function() EOR_Send("start", "campaign", i) end)
+	end
+	for _, res in ipairs(EOR_RES) do
+		EOR_Click("more_" .. res, function(p, n) if p.realm then EOR_MoreWorkers(p, res, n) end end)
+		EOR_Click("less_" .. res, function(p, n) EOR_FewerWorkers(p, res, n) end)
+	end
+	for i = 1, EOR_SLOTS.production do
+		EOR_Click("order" .. i, function(p, n)
+			local ids, key = EOR_Selection(p)
+			local entry = EOR_SelectionLines(p, key)[i]
+			if entry ~= nil then
+				EOR_Send("order", table.concat(ids, ","), entry.line, n, EOR_UI.spot or "")
+			end
+		end)
+		EOR_Click("loop" .. i, function(p)
+			local ids, key = EOR_Selection(p)
+			local entry = EOR_SelectionLines(p, key)[i]
+			if entry ~= nil then
+				EOR_Send("continuous", table.concat(ids, ","), entry.line)
+			end
+		end)
+	end
+	for i = 1, EOR_SLOTS.reserved do
+		EOR_Click("drop" .. i, function() EOR_Send("unreserve", i) end)
+	end
+	for i = 1, EOR_SLOTS.seats do
+		EOR_Click("pact" .. i, function() EOR_Send("pact", i) end)
+	end
+	for i = 1, EOR_SLOTS.goals do
+		EOR_Click("goal" .. i, function()
+			if EOR.mission ~= nil and EOR.mission.goals[i] ~= nil then
+				Camera_MoveTo(EOR_GoalPlace(EOR.mission.goals[i]), true, 3)
+			end
+		end)
+	end
+	for i = 1, EOR_SLOTS.messages do
+		EOR_Click("msg" .. i, function()
+			local message = EOR.messages[i]
+			if message ~= nil and message.where ~= nil then
+				Camera_MoveTo(message.where, true, 3)
+			end
+			table.remove(EOR.messages, i)
+		end)
+	end
+end
+
+EOR_DefineClicks()
+
+-- ---------------------------------------------------------------------- Anzeige
+
+function EOR_UI_Context()
+	local c = {command = EOR_UI.commands}
+	local p = EOR_LocalSeat() or EOR.players[1]
+	for _, key in ipairs({"workers", "production", "reserved", "diplomacy", "free", "rps", "campaign", "intro", "close", "next",
+		"mod", "goal", "food", "wood", "gold", "stone"}) do
+		c["t_" .. key] = EOR_Text("ui." .. key)
+	end
+	c.t_points = EOR_Text(EOR.over and "ui.final_score" or "ui.points")
+	c.t_pick = EOR_Text("ui.pick_building")
+	c.t_host = EOR_Text("ui.host_picks")
+
+	c.panel_show = EOR_UI.open and EOR.mode ~= "wait"
+	c.start_show = EOR.mode == "wait" and EOR_UI.page == 0
+	c.host_show = p.index == 1
+	c.guest_show = p.index ~= 1
+	c.intro_show = EOR_UI.page > 0
+	c.intro = EOR_UI.page > 0 and EOR_Text("intro." .. EOR_UI.page) or ""
+	for i = 1, EOR_SLOTS.missions do
+		c["mission" .. i] = EOR_Text("mission." .. i)
+	end
+
+	for i = 1, EOR_SLOTS.messages do
+		local message = EOR.messages[i]
+		c["msg" .. i .. "_show"] = message ~= nil
+		c["msg" .. i] = message ~= nil and message.text or ""
+	end
+
+	EOR_UI_Age(c, p)
+	EOR_UI_Goals(c)
+	for _, res in ipairs(EOR_RES) do
+		c["work_" .. res] = EOR_Arg(EOR_WorkerCount(p, res))
+	end
+	EOR_UI_Production(c, p)
+	EOR_UI_Seats(c, p)
+	return c
+end
+
+function EOR_UI_Age(c, p)
+	local cost = EOR_NextAge(p)
+	c.age_cost = ""
+	if cost == nil then
+		c.age_title = EOR_Text("ui.age_max")
+		return
+	end
+	local name = EOR_Text("name.age_" .. (p.age + 1))
+	if p.aging ~= nil then
+		c.age_title = EOR_Text("ui.age_running", name, math.max(0, p.aging - World_GetGameTime()))
+	elseif p.age_reserved then
+		c.age_title = EOR_Text("ui.age_reserved", name,
+			math.max(0, cost.food - Player_GetResource(p.id, RT_Food)), math.max(0, cost.gold - Player_GetResource(p.id, RT_Gold)))
+	else
+		c.age_title = EOR_Text("ui.age_up", name)
+		c.age_cost = EOR_Text("ui.age_cost", cost.food, cost.gold)
+	end
+end
+
+function EOR_UI_Goals(c)
+	local mission = EOR.mission
+	c.mission_show = mission ~= nil
+	c.mission_title = mission and EOR_Text("mission." .. mission.number) or ""
+	c.mission_rival = mission and EOR_Text("ui.opponent", EOR_Text("officer." .. mission.number)) or ""
+	for i = 1, EOR_SLOTS.goals do
+		local goal = mission and mission.goals[i]
+		c["goal" .. i .. "_show"] = goal ~= nil
+		c["goal" .. i] = goal and EOR_Text(goal.rule.text) or ""
+		c["goal" .. i .. "_count"] = goal and (math.min(goal.count, EOR_GoalTarget(goal)) .. " / " .. EOR_GoalTarget(goal)) or ""
+	end
+end
+
+function EOR_UI_Production(c, p)
+	local ids, key = EOR_Selection(p)
+	local lines = EOR_SelectionLines(p, key)
+	c.pick_show = #lines == 0
+	for i = 1, EOR_SLOTS.production do
+		local entry = lines[i]
+		c["prod" .. i .. "_show"] = entry ~= nil
+		c["prod" .. i] = entry and EOR_Text(entry.unit.name) or ""
+		local queued, loop = 0, false
+		if entry ~= nil then
+			for _, id in ipairs(ids) do
+				local b = EOR_FindBuilding(p, id)
+				loop = loop or EOR_IsContinuous(p, id, entry.line)
+				if b ~= nil and Entity_HasProductionQueue(b.entity) then
+					for n = 0, Entity_GetProductionQueueSize(b.entity) - 1 do
+						if Entity_GetProductionQueueItemType(b.entity, n) == PITEM_Spawn then
+							local unit = EOR_UNIT_BY_BP[BP_GetName(Entity_GetProductionQueueItem(b.entity, n))]
+							if unit ~= nil and unit.line == entry.line then
+								queued = queued + 1
+							end
+						end
+					end
+				end
+			end
+		end
+		c["prod" .. i .. "_count"] = queued > 0 and tostring(queued) or ""
+		c["prod" .. i .. "_loop"] = loop and (p.paused and "#FF8F8A80" or "#FFFFC94A") or "#FF6F6048"
+	end
+	c.pause = EOR_Text(p.paused and "ui.paused" or "ui.continuous")
+	c.spot = EOR_Text(EOR_UI.spot and "ui.reinforce_set" or "ui.reinforce")
+	for i = 1, EOR_SLOTS.reserved do
+		local r = p.reserved[i]
+		local unit = r and EOR_Variant(p, r.line)
+		c["res" .. i .. "_show"] = unit ~= nil
+		c["res" .. i] = unit and EOR_Text(unit.name) or ""
+	end
+end
+
+EOR_PACT_TEXT = {
+	enemy = {"ui.dip_enemy", "ui.dip_offer"}, ally = {"ui.dip_ally", "ui.dip_renounce"},
+	offer_out = {"ui.dip_offer_out", "ui.dip_withdraw"}, offer_in = {"ui.dip_offer_in", "ui.dip_accept"},
+	notice_out = {"ui.dip_notice_out", "ui.dip_keep"}, notice_in = {"ui.dip_notice_in"},
+	cooldown = {"ui.dip_cooldown"}, three = {"ui.dip_three"}, out = {"ui.dip_out"},
+}
+
+function EOR_UI_Color(p)
+	local color = Player_GetUIColour(p.id)
+	return string.format("#FF%02X%02X%02X", math.floor(color.r), math.floor(color.g), math.floor(color.b))
+end
+
+function EOR_UI_Seats(c, p)
+	local ranking = EOR_Ranking()
+	c.pacts_show = #EOR.players > 2 and p.alive
+	for i = 1, EOR_SLOTS.seats do
+		local r = ranking[i]
+		c["seat" .. i .. "_show"] = r ~= nil
+		c["seat" .. i] = r and Player_GetDisplayName(r.id) or ""
+		c["seat" .. i .. "_color"] = r and EOR_UI_Color(r) or "#FFFFFFFF"
+		c["seat" .. i .. "_age"] = r and EOR_Text(r.alive and "name.age_" .. r.age or "ui.dip_out") or ""
+		c["seat" .. i .. "_points"] = r and EOR_Arg(EOR_Points(r)) or ""
+		local other = EOR.players[i]
+		local here = other ~= nil and other ~= p
+		c["pact" .. i .. "_show"] = here
+		c["pact" .. i] = here and Player_GetDisplayName(other.id) or ""
+		c["pact" .. i .. "_can"] = false
+		c["pact" .. i .. "_do"] = ""
+		c["pact" .. i .. "_state"] = ""
+		if here then
+			local text = EOR_PACT_TEXT[EOR_PactState(p, other)]
+			local ends = p.offers[i] or other.offers[p.index] or p.notice[i] or other.notice[p.index] or p.again[i] or 0
+			c["pact" .. i .. "_state"] = EOR_Text(text[1], math.max(0, ends - World_GetGameTime()))
+			c["pact" .. i .. "_can"] = text[2] ~= nil
+			c["pact" .. i .. "_do"] = text[2] and EOR_Text(text[2]) or ""
+		end
+	end
+end
+
+function EOR_UI_Create()
+	if EOR_LocalSeat() == nil then
+		return -- Zuschauer
+	end
+	EOR_UI.commands = {}
+	for name in pairs(EOR_CLICKS) do
+		EOR_UI.commands[name] = UI_CreateCommand("EOR_Click_" .. name)
+	end
+	UI_AddChild("ScarDefault", "XamlPresenter", EOR_UI.name, {
+		IsHitTestVisible = true,
+		Xaml = EOR_X_All(),
+		DataContext = UI_CreateDataContext(EOR_UI_Context()),
+	})
+	EOR_UI.ready = true
+end
+
+function EOR_UI_Refresh()
+	if not EOR_UI.ready then
+		return
+	end
+	local time = World_GetGameTime()
+	for i = #EOR.messages, 1, -1 do
+		if EOR.messages[i].ends < time then
+			table.remove(EOR.messages, i)
+		end
+	end
+	UI_SetDataContext(EOR_UI.name, UI_CreateDataContext(EOR_UI_Context()))
+end

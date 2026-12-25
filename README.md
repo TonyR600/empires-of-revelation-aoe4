@@ -1,0 +1,109 @@
+# Empires of Revelation als Mod für Age of Empires IV
+
+Ein Spielmodus, der die Regeln, Namen und die sechs Einsätze von [Empires of Revelation](https://github.com/TonyR600/empires-of-revelation) in AoE4 nachbaut. Was geht und was nicht, steht in [FEATURES.md](FEATURES.md).
+
+Der Mod lief **noch nie im Spiel**. Für den ersten Lauf brauchst du etwa die Schritte 1 bis 4.
+
+## Was hier liegt
+
+| Ort | Inhalt |
+| --- | --- |
+| `assets/scar/winconditions/eor.scar` | Einstieg |
+| `assets/scar/eor/` | Regeln, Produktion, Arbeiter, Diplomatie, Punkte, Gegner, Kampagne, Oberfläche |
+| `assets/locdb/` | Texte auf Deutsch und Englisch |
+| `tools/generate.pl` | erzeugt Werte, Einsätze und Texte aus `sim/src` und `game/i18n` des Hauptprojekts |
+| `tools/install.ps1` | kopiert alles in dein Editor-Projekt |
+| `tools/check_blueprints.pl` | prüft unsere Bauplannamen gegen das installierte Spiel |
+| `tests/run.pl` | prüft die Skripte ohne Spiel |
+
+Dateien von AoE4 liegen nicht hier.
+
+## 1. Projekt im Editor anlegen
+
+Den Content Editor hast du schon. Du startest ihn über Steam oder mit `EssenceEditor.exe` im Spielordner.
+
+1. Neuen Mod anlegen, Art **Game Mode**, Vorlage **Template with Examples**.
+2. Name: `Empires of Revelation`. Merk dir den Projektordner.
+3. Einmal speichern und den Editor schließen.
+
+Die genauen Bezeichnungen im Editor können abweichen. Ich konnte sie nur nachlesen, nicht ausprobieren.
+
+## 2. Unsere Dateien hineinkopieren
+
+In diesem Ordner, mit deinem Projektpfad:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install.ps1 -Project "C:\Pfad\zu\deinem\Projekt"
+```
+
+Das Skript trägt die Kennung deines Mods ein und behält den Namen des Spielmodus aus der Vorlage. Ersetzte Dateien sichert es unter `eor-backup` im Projekt. Mit `-WhatIf` am Ende zeigt es nur, was es täte. Nach jeder Änderung an den Skripten führst du es wieder aus.
+
+## 3. Texte und Bauen
+
+1. Projekt öffnen und die `.locdb` unter `locdb` aufmachen. Dort müssen Texte ab Nummer 11 stehen, zum Beispiel „Siedlung“.
+2. Fehlt Deutsch: **Tools → Settings → Localization Settings → Edit Translations** einschalten, dann in der `.locdb` unter **Locales** Deutsch hinzufügen. Danach Schritt 2 wiederholen ([Anleitung der Community](https://callfreak.github.io/aoeiv-unoffical-api/docs/how-to-translate)).
+3. Mod bauen. Bricht der Bau ab, brauche ich die erste Fehlerzeile.
+
+Zeigt das Spiel Nummern statt Namen, sind die Texte nicht angekommen.
+
+## 4. Testen
+
+1. AoE4 starten, eigene Partie anlegen, unter den Mods den Spielmodus wählen.
+2. Volk England, Frankreich, HRR oder Byzanz, ein Computergegner, eine flache Karte.
+3. Im Startfenster **Freies Spiel** oder einen Einsatz wählen. Ohne Wahl beginnt nach einer Minute das freie Spiel.
+4. Für das Protokoll das Spiel mit der Startoption `-dev` starten und den Editor über **Attach** verbinden. Unsere Zeilen beginnen mit `[EoR]`.
+
+Darauf achten:
+
+- Erscheinen Startfenster und Leiste rechts? Reagieren die Knöpfe?
+- Meldet der Selbsttest nach zwei Sekunden abweichende Kosten?
+- Kostet eine bestellte Einheit genau einmal?
+- Steigt das Dorfzentrum auf, und schaltet AoE4 dabei die neuen Gebäude frei?
+- Zählen besiegte Einheiten in der Rangliste?
+- Läuft die Partie nach Speichern und Laden weiter?
+
+## 5. Karten für die Einsätze
+
+Die Einsätze 1, 2, 4 und 6 brauchen Gelände, das ein Skript nicht malen kann. Im Editor eine **Crafted Map** mit zwei Startplätzen und mindestens 192 × 192 Metern anlegen. Unsere Koordinaten (x, z) entsprechen dort (x − 96, 96 − z), die Kartenmitte ist unser (96, 96). Fels, Wald und Vorkommen stehen im Hauptprojekt in `sim/src/campaign`. Bis dahin sind die Einsätze auf einer flachen Karte spielbar, aber leichter und ohne Engstellen.
+
+## 6. Veröffentlichen
+
+Erst nach einem erfolgreichen Test und nur durch dich, denn es braucht dein Konto und die Zustimmung zu den Bedingungen. Der Editor lädt den gebauten Mod ins Mod-Portal hoch. Beschreibung und Bild gibst du dort an.
+
+## Prüfstand
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 445 Prüfungen bestanden |
+| Funktionsnamen, Zahl und Art der Werte gegen die installierte Doku | keine Abweichung außer den begründeten Ausnahmen in `tests/engine.pl` |
+| 233 Bauplannamen gegen das installierte Spiel | alle vorhanden |
+| Installationsskript an einem nachgebauten Projekt | läuft |
+| Bau im Editor | **nicht getestet** |
+| Lauf im Spiel, allein oder im Netz | **nicht getestet** |
+
+Diese Stellen beruhen auf Annahmen und fallen im ersten Lauf am ehesten auf:
+
+- **Oberfläche:** Aufbau und Verknüpfung der Knöpfe folgen veröffentlichten Mods, die Doku beschreibt sie nicht.
+- **Klicks im Netz:** Die Felder der Nachricht sind undokumentiert. Der Mod sucht deshalb nach seinem Kennwort.
+- **Bezahlen:** Unklar ist, ob AoE4 beim Einreihen selbst abbucht. Der Mod sieht beim ersten Mal nach.
+- **Angreifer bei besiegten Einheiten:** Feldname unbekannt. Im schlechtesten Fall fehlen diese Punkte.
+- **Zeitalter:** Ob der Aufstieg per Skript alles freischaltet, was sonst ein Wahrzeichen auslöst.
+
+## Werte erneuern und prüfen
+
+In Git Bash, in diesem Ordner:
+
+```bash
+perl tools/generate.pl
+perl tools/check_blueprints.pl
+perl tests/run.pl --teil 1/2 & perl tests/run.pl --teil 2/2; wait
+```
+
+`generate.pl` erwartet das Hauptprojekt im Nachbarordner `empires-of-revelation` oder den Pfad als Wert. Die jetzigen Daten stammen aus dessen `main`, Stand a79f72f8.
+
+## Quellen
+
+- Offizielle SCAR-Doku im Spielordner unter `scardocs`
+- [Einführung in Mods](https://support.ageofempires.com/hc/en-us/articles/4417116886932-Introduction-to-Age-of-Empires-IV-Mods), [Editor-Grundlagen](https://support.ageofempires.com/hc/en-us/articles/4498212029076-Content-Editor-Basics), [Skripte](https://support.ageofempires.com/hc/en-us/articles/4438362112660-Introduction-to-Scripting), [Fehlersuche](https://support.ageofempires.com/hc/en-us/articles/4467678364052-Script-Debugging). Diese Seiten ließen sich nicht automatisch abrufen, ich kenne sie nur aus Suchergebnissen.
+- [Bauplannamen von aoe4world](https://github.com/aoe4world/data)
+- [Advanced Game Settings](https://github.com/Woprok/AOE4-AdvancedGameSettings) als Beispiel für den Aufbau eines Projekts. Übernommen ist kein Code, der Mod steht unter GPL-3.0.

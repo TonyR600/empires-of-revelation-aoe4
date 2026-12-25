@@ -1,0 +1,110 @@
+-- Bündnisse: Angebot und Annahme, Kündigung mit Frist. Zeiten aus sim/src/diplomacy.rs.
+-- Auch Verbündete kämpfen um den Sieg: Es bleibt genau ein Sieger.
+
+EOR_OFFER_TIMEOUT = 60
+EOR_NOTICE_PERIOD = 30
+EOR_REOFFER_DELAY = 30
+
+function EOR_ResetDiplomacy(p)
+	p.offers = {}    -- Ziel -> Ablauf
+	p.allies = {}    -- Ziel -> true
+	p.notice = {}    -- Ziel -> Ende der Kündigungsfrist
+	p.again = {}     -- Ziel -> nächstes Angebot frühestens
+end
+
+function EOR_StartDiplomacy()
+	for _, a in ipairs(EOR.players) do
+		for _, b in ipairs(EOR.players) do
+			if a.index ~= b.index then
+				a.allies[b.index] = Player_ObserveRelationship(a.id, b.id) == R_ALLY or nil
+			end
+		end
+	end
+end
+
+function EOR_SetAllied(a, b, allied)
+	a.allies[b.index] = allied or nil
+	b.allies[a.index] = allied or nil
+	a.offers[b.index], b.offers[a.index] = nil, nil
+	a.notice[b.index], b.notice[a.index] = nil, nil
+	Core_SetMutualPlayerRelationship(a.id, b.id, allied and R_ALLY or R_ENEMY)
+	EOR_Say(nil, EOR_Text(allied and "ui.msg_allied" or "ui.msg_unallied",
+		Player_GetDisplayName(a.id), Player_GetDisplayName(b.id)))
+end
+
+-- Ein Knopf je Reich. Die Lage entscheidet, was er tut.
+function EOR_PactState(p, other)
+	if not other.alive then
+		return "out"
+	end
+	if p.allies[other.index] then
+		if p.notice[other.index] then return "notice_out" end
+		if other.notice[p.index] then return "notice_in" end
+		return "ally"
+	end
+	if p.offers[other.index] then return "offer_out" end
+	if other.offers[p.index] then return "offer_in" end
+	if #EOR_AliveSeats() < 3 then return "three" end
+	if (p.again[other.index] or 0) > World_GetGameTime() then return "cooldown" end
+	return "enemy"
+end
+
+EOR_COMMANDS.pact = function(p, target)
+	local other = EOR_Seat(tonumber(target))
+	if other == nil or other == p or not p.alive then
+		return
+	end
+	local state = EOR_PactState(p, other)
+	local time = World_GetGameTime()
+	if state == "enemy" then
+		p.offers[other.index] = time + EOR_OFFER_TIMEOUT
+		EOR_Say(other.index, EOR_Text("ui.msg_offer", Player_GetDisplayName(p.id)))
+	elseif state == "offer_in" then
+		EOR_SetAllied(p, other, true)
+	elseif state == "offer_out" then
+		p.offers[other.index] = nil
+		p.again[other.index] = time + EOR_REOFFER_DELAY
+	elseif state == "ally" then
+		p.notice[other.index] = time + EOR_NOTICE_PERIOD
+	elseif state == "notice_out" then
+		p.notice[other.index] = nil
+	end
+end
+
+-- Der Computer nimmt an, wenn ein drittes Reich nach Punkten vorn liegt.
+function EOR_RivalAccepts(p, from)
+	local mine, theirs = EOR_Points(p), EOR_Points(from)
+	for _, third in ipairs(EOR_AliveSeats()) do
+		if third ~= p and third ~= from and not p.allies[third.index] and not from.allies[third.index] then
+			local points = EOR_Points(third)
+			if points > mine and points > theirs then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function EOR_DiplomacyTick()
+	local time = World_GetGameTime()
+	for _, a in ipairs(EOR.players) do
+		for _, b in ipairs(EOR.players) do
+			if a ~= b then
+				if a.offers[b.index] and not b.human and b.alive and a.offers[b.index] - time < EOR_OFFER_TIMEOUT - 4
+					and EOR_RivalAccepts(b, a) then
+					EOR_SetAllied(a, b, true)
+				elseif a.offers[b.index] and (time >= a.offers[b.index] or not b.alive or not a.alive) then
+					a.offers[b.index] = nil
+					a.again[b.index] = time + EOR_REOFFER_DELAY
+				elseif a.notice[b.index] and time >= a.notice[b.index] then
+					EOR_SetAllied(a, b, false)
+				end
+			end
+		end
+	end
+	-- Zwei letzte Reiche entscheiden den Sieg unter sich.
+	local alive = EOR_AliveSeats()
+	if #EOR.players > 2 and #alive == 2 and alive[1].allies[alive[2].index] then
+		EOR_SetAllied(alive[1], alive[2], false)
+	end
+end
