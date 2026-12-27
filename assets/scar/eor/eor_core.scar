@@ -347,6 +347,17 @@ function EOR_Second()
 	EOR_VictoryTick()
 end
 
+-- Ruft AoE4 auch, wenn jemand aufgibt oder die Partie verlässt.
+function EOR_OnPlayerDefeated(player)
+	local id = type(player) == "table" and player.id or player
+	for _, p in ipairs(EOR.players) do
+		if p.id == id and p.alive then
+			p.alive = false
+			EOR_Say(nil, EOR_Text("ui.msg_out", Player_GetDisplayName(p.id)))
+		end
+	end
+end
+
 function EOR_OnGameOver()
 	EOR.over = true
 	Rule_Remove(EOR_ProductionTick)

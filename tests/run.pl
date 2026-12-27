@@ -92,6 +92,14 @@ victory => sub {
     $_->{alive} = 0 for grep { $_->{bp} =~ /town/ } Engine::entities_of(p(2)); Engine::run(2); is(scalar @{ $w{defeated} }, 1, 'Zentrum weg: ausgeschieden'); ok(!$w{over}, 'zwei spielen weiter');
     $_->{alive} = 0 for map { grep { $_->{bp} =~ /town/ } Engine::entities_of(p($_)) } 1, 3; Engine::run(3); is(scalar @{ $w{winner} || [] }, 1, 'genau ein Sieger bei gleichzeitigem Fall'); is($w{over}, 1, 'einmal Schluss');
 },
+surrender => sub {
+    my $quit = sub { Lua::call($Lua::G{Core_SetPlayerDefeated}, $_[0], undef, Engine::c('WR_ELIMINATION')) };
+    start(['english', 1], ['french', 1], ['hre', 1]); Engine::click(p(1), 'free'); Engine::run(2);
+    $quit->(p(2)); Engine::run(2); ok(!$w{over}, 'einer gibt auf, zwei spielen weiter'); is(${ f(2, 'alive') }, 0, 'wer aufgibt, ist raus');
+    $quit->(p(3)); Engine::run(2); is(scalar @{ $w{winner} || [] }, 1, 'ein Sieger nach Aufgabe'); is($w{winner}[0], p(1), 'der Letzte gewinnt'); is($w{over}, 1, 'Aufgabe beendet die Partie einmal');
+    is(scalar @{ $w{defeated} }, 2, 'niemand scheidet doppelt aus'); is(eor('errors'), 0, 'Aufgabe ohne Fehler');
+    start(['english', 1], ['french', 1]); $quit->(p(2)); Engine::run(2); is($w{winner}[0], p(1), 'Aufgabe schon im Startfenster');
+},
 unfinished_center => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(2);
     my $n = Engine::entity(p(1), 'building_town_center_eng', 0, 0, 0.5); $n->{t} = -1000; $_->{alive} = 0 for grep { $_ != $n } Engine::entities_of(p(1)); Engine::run(2); is($w{winner}[0], p(2), 'Baustelle rettet nicht');

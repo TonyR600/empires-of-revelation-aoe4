@@ -31,12 +31,26 @@ $id = [guid]::Empty
 if (-not [guid]::TryParse([string]$xml.DocumentElement.ID, [ref]$id) -or $id -eq [guid]::Empty) { throw 'In der .aoe4mod-Datei steht keine gültige ID.' }
 
 $assets = Join-Path $root 'assets'
-$modes = Join-Path $assets 'scar\winconditions'
-$scripts = @(Get-ChildItem -Path $modes -Filter '*.scar' -File -ErrorAction SilentlyContinue)
-if ($Mode) { $scripts = @($scripts | Where-Object { $_.BaseName -eq $Mode }) }
-if ($scripts.Count -ne 1) {
-    throw "Gesucht ist genau ein Spielmodus-Skript in assets\scar\winconditions, gefunden: $($scripts.Count). Projektart muss 'Game Mode' sein. Bei mehreren hilft -Mode <Name>."
+# Jeder Spielmodus ist eine .rdo. Darin steht, welches Skript er startet; der
+# Editor legt es unter assets\scar ab.
+$modes = @(Get-ChildItem -Path (Join-Path $assets 'scar\winconditions') -Filter '*.rdo' -File -ErrorAction SilentlyContinue)
+if ($Mode) { $modes = @($modes | Where-Object { $_.BaseName -eq $Mode }) }
+if ($modes.Count -ne 1) {
+    throw "Gesucht ist genau ein Spielmodus (.rdo) in assets\scar\winconditions, gefunden: $($modes.Count). Projektart muss 'Game Mode' sein. Bei mehreren hilft -Mode <Name>."
 }
+$rdo = New-Object Xml.XmlDocument
+$rdo.PreserveWhitespace = $true
+$rdo.LoadXml([IO.File]::ReadAllText($modes[0].FullName))
+$entry = $rdo.SelectSingleNode('/DataWarehouse/DataObject[@Type="WinCondition"]/DataProperty[@Name="m_scarWinConditionFile"]/@Value')
+if (-not $entry -or -not $entry.Value) { throw "In $($modes[0].Name) steht kein Skript (m_scarWinConditionFile)." }
+$script = Join-Path $assets "scar\$($entry.Value).scar"
+if (-not (Test-Path -LiteralPath $script)) { throw "Das Skript des Spielmodus fehlt: $script" }
+$database = Join-Path $assets "locdb\$name.locdb"
+if (-not (Test-Path -LiteralPath $database)) { throw "Die Textdatenbank fehlt: $database" }
+$languages = [IO.File]::ReadAllText($database)
+# Die erste Sprache ist die, in der das Projekt angelegt wurde.
+$main = [regex]::Match($languages, '<Locale>.*?<Name>([^<]*)</Name>', 'Singleline').Groups[1].Value
+if ($main -notin 'de', 'en') { throw "Das Projekt ist in der Sprache '$main' angelegt. Der Mod bringt nur Deutsch und Englisch mit: Lege es im Editor mit 'Deutsch' oder 'English' neu an." }
 
 $backup = Join-Path $root ('eor-backup\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 function Save-Text([string]$Path, [string]$Text, $Encoding) {
@@ -61,23 +75,58 @@ foreach ($file in Get-ChildItem -Path (Join-Path $source 'scar\eor') -Filter '*.
     if ($file.Name -eq 'eor_guid.scar') { $text = $text -replace '0{32}', $id.ToString('N') }
     Save-Text (Join-Path $assets "scar\eor\$($file.Name)") $text $plain
 }
-Save-Text $scripts[0].FullName ([IO.File]::ReadAllText((Join-Path $source 'scar\winconditions\eor.scar'))) $plain
+Save-Text $script ([IO.File]::ReadAllText((Join-Path $source 'scar\winconditions\eor.scar'))) $plain
 
-# Texte. Zeilen des Projekts mit Nummern, die wir nicht benutzen, bleiben.
-function Format-Cell([string]$Value) { if ($Value -match '[",\r\n]') { '"' + $Value.Replace('"', '""') + '"' } else { $Value } }
-$columns = 'ID', 'Pipeline', 'PipelineStage', 'Notes', 'TranslationNotes', 'Tags', 'Text'
-foreach ($language in 'de', 'en') {
-    $ours = @(Import-Csv -LiteralPath (Join-Path $source "locdb\eor_$language.csv") -Encoding UTF8)
-    $target = Join-Path $assets "locdb\${name}_$language.csv"
-    $rows = @()
-    if (Test-Path -LiteralPath $target) {
-        $taken = @{}; foreach ($row in $ours) { $taken[$row.ID] = $true }
-        $rows = @(Import-Csv -LiteralPath $target -Encoding UTF8 | Where-Object { -not $taken.ContainsKey($_.ID) })
-    }
-    $lines = @($columns -join ',') + @(($rows + $ours) | Sort-Object { [int]$_.ID } | ForEach-Object { $row = $_; ($columns | ForEach-Object { Format-Cell $row.$_ }) -join ',' })
-    Save-Text $target (($lines -join "`r`n") + "`r`n") $marked
+# Der Spielmodus. Die Beispieloption der Vorlage hätte bei uns keine Wirkung,
+# und als Beschreibung zeigt er die des Mods (Text 2).
+$changed = $false
+$sample = $rdo.SelectSingleNode('//DataProperty[@Name="m_optionSections"][DataObject/DataProperty[@Name="m_key" and @Value="economy_section"]]')
+if ($sample -and $sample.SelectNodes('DataObject').Count -eq 1) {
+    while ($sample.HasChildNodes) { $null = $sample.RemoveChild($sample.FirstChild) }
+    $sample.IsEmpty = $true
+    $changed = $true
 }
+$tooltip = $rdo.SelectSingleNode('/DataWarehouse/DataObject[@Type="WinCondition"]/DataProperty[@Name="m_feDescriptionTooltip"]/DataObject/DataProperty[@Name="m_locStringKey"]')
+if ($tooltip -and $tooltip.GetAttribute('Value') -eq '0') { $tooltip.SetAttribute('Value', '2'); $changed = $true }
+if ($changed) { Save-Text $modes[0].FullName $rdo.OuterXml.Replace(' />', '/>') $plain }
 
-Write-Output "Fertig: '$name', Spielmodus '$($scripts[0].BaseName)', Kennung $($id.ToString('N'))."
+# Sprachen. Der Editor trägt nur die beim Anlegen gewählte ein.
+foreach ($locale in @(@('de', 'Deutsch'), @('en', 'Englisch'))) {
+    if ($languages -notmatch "<Name>$($locale[0])</Name>") {
+        $languages = $languages.Replace("`t</Locales>", "`t`t<Locale>`n`t`t`t<DisplayName>$($locale[1])</DisplayName>`n`t`t`t<EngineName i:nil=`"true`" />`n`t`t`t<Name>$($locale[0])</Name>`n`t`t</Locale>`n`t</Locales>")
+    }
+}
+Save-Text $database $languages $marked
+
+# Texte. Zeilen des Projekts mit Nummern, die wir nicht benutzen, bleiben. Die
+# Hauptsprache hat andere Spalten als eine Übersetzung.
+function Format-Cell([string]$Value) { if ($Value -match '[",\r\n]') { '"' + $Value.Replace('"', '""') + '"' } else { $Value } }
+function Save-Table([string]$Path, $Columns, $Rows) {
+    $lines = @($Columns -join ',') + @($Rows | Sort-Object { [int]$_.ID } | ForEach-Object { $row = $_; ($Columns | ForEach-Object { Format-Cell $row.$_ }) -join ',' })
+    Save-Text $Path (($lines -join "`r`n") + "`r`n") $marked
+}
+function Read-Table([string]$Path) { if (Test-Path -LiteralPath $Path) { Import-Csv -LiteralPath $Path -Encoding UTF8 } }
+
+$other = if ($main -eq 'de') { 'en' } else { 'de' }
+$ours = @(Read-Table (Join-Path $source "locdb\eor_$main.csv"))
+$taken = @{}; foreach ($row in $ours) { $taken[$row.ID] = $true }
+$target = Join-Path $assets "locdb\${name}_$main.csv"
+$rows = @(Read-Table $target | Where-Object { -not $taken.ContainsKey($_.ID) }) + $ours
+Save-Table $target @('ID', 'Pipeline', 'PipelineStage', 'Notes', 'TranslationNotes', 'Tags', 'Text') $rows
+
+$target = Join-Path $assets "locdb\${name}_$other.csv"
+$known = @{}
+foreach ($row in @(Read-Table $target)) { if ($row.TranslatedText) { $known[$row.ID] = $row.TranslatedText } }
+foreach ($row in @(Read-Table (Join-Path $source "locdb\eor_$other.csv"))) { $known[$row.ID] = $row.Text }
+$rows = foreach ($row in $rows) {
+    # Titel und Beispieltexte der Vorlage haben keine Übersetzung.
+    $translated = if ($known.ContainsKey($row.ID)) { $known[$row.ID] }
+        elseif ($other -eq 'en' -and $row.Notes -eq 'Mod description.') { 'Empires of Revelation as a game mode: rules, missions and rivals from our own strategy game, as far as Age of Empires IV allows.' }
+        else { $row.Text }
+    [pscustomobject]@{ ID = $row.ID; SourceText = $row.Text; TranslatedText = $translated }
+}
+Save-Table $target @('ID', 'SourceText', 'TranslatedText') $rows
+
+Write-Output "Fertig: '$name', Spielmodus '$($modes[0].BaseName)', Kennung $($id.ToString('N'))."
 Write-Output 'Weiter im Editor: Projekt neu laden, Texte in der .locdb prüfen, dann bauen.'
 if (Test-Path -LiteralPath $backup) { Write-Output "Alte Fassungen: $backup" }

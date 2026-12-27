@@ -1,6 +1,11 @@
 -- Einstieg des Spielmodus "Empires of Revelation" für Age of Empires IV.
 -- cardinal.scar ist das offizielle Grundgerüst: Volk, Startdorf und Zeitalter.
 import("cardinal.scar")
+-- Von AoE4: Aufgeben, Verlassen der Partie und die üblichen Meldungen.
+import("winconditions/elimination.scar")
+import("winconditions/surrender.scar")
+import("gameplay/event_cues.scar")
+import("gameplay/currentageui.scar")
 import("eor/eor_guid.scar")
 import("eor/eor_data.scar")
 import("eor/eor_missions.scar")

@@ -83,8 +83,11 @@ sub reset_ {
 sub load_mod {
     my $scar = "$FindBin::Bin/../assets/scar";
     my %done;
+    # Skripte des Spiels, die auch die Vorlage des Editors einbindet
+    my @base = qw(cardinal.scar winconditions/elimination.scar winconditions/surrender.scar gameplay/event_cues.scar gameplay/currentageui.scar);
     $Lua::G{import} = sub {
-        my $f = P($_[0]); return if $f eq 'cardinal.scar' || $done{$f}++;
+        my $f = P($_[0]); return if $done{$f}++;
+        return if grep { $f eq $_ } @base;
         open my $h, '<', "$scar/$f" or Lua::fail("import: $f fehlt"); local $/; my $src = <$h>;
         Lua::load_($src, $f)->(); return;
     };
@@ -127,7 +130,7 @@ sub define {
     my $one = sub { my ($k, $f) = @_; def($k, $f) };
     my %d = (
         Core_RegisterModule => sub { $w{module} = P($_[0]); return },
-        Core_SetPlayerDefeated => sub { push @{ $w{defeated} }, $_[0]; $_->{alive} = 0 for entities_of($_[0]), squads_of($_[0]); return },
+        Core_SetPlayerDefeated => sub { push @{ $w{defeated} }, $_[0]; $_->{alive} = 0 for entities_of($_[0]), squads_of($_[0]); my $t = Lua::table(); Lua::set($t, S("id"), $_[0]); Lua::call($Lua::G{EOR_OnPlayerDefeated}, $t, $_[2]); return },
         Core_SetPlayerVictorious => sub { push @{ $w{winner} }, $_[0]; return },
         Core_OnGameOver => sub { $w{over}++; Lua::call($Lua::G{EOR_OnGameOver}); return },
         Core_SetMutualPlayerRelationship => sub { $_[0]{rel}{ $_[1]{id} } = $_[1]{rel}{ $_[0]{id} } = $_[2]; return },

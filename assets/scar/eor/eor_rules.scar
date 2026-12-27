@@ -397,10 +397,18 @@ function EOR_AliveSeats()
 end
 
 function EOR_VictoryTick()
-	if EOR.mode == "wait" or EOR.over or #EOR.players < 2 or World_GetGameTime() < (EOR.peace_until or 0) then
+	if EOR.over or #EOR.players < 2 then
 		return
 	end
 	local alive = EOR_AliveSeats()
+	-- Hat jemand aufgegeben, steht der Sieger auch ohne gefallenes Zentrum fest.
+	if #alive == 1 then
+		EOR_Win(alive[1])
+		return
+	end
+	if EOR.mode == "wait" or World_GetGameTime() < (EOR.peace_until or 0) then
+		return
+	end
 	local out = {}
 	for _, p in ipairs(alive) do
 		if EOR_CountBuildings(p, "town_center", true) == 0 then

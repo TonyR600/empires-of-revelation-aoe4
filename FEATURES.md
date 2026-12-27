@@ -2,7 +2,7 @@
 
 Stand 25.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/empires-of-revelation/blob/main/docs/spielen.md) und die Regeln in `sim/src` des Hauptprojekts. Verglichen habe ich mit der SCAR-Doku, die mit dem Spiel installiert ist (`scardocs`, 2865 Funktionen).
 
-**Noch nichts davon lief im Spiel.** Die Skripte sind nur in einer nachgebauten Umgebung geprüft (siehe [Prüfstand](README.md#prüfstand)).
+**Noch nichts davon lief im Spiel.** Der Mod ist im Editor gebaut, die Skripte sind aber nur in einer nachgebauten Umgebung geprüft (siehe [Prüfstand](README.md#prüfstand)).
 
 - **geht**: im Mod umgesetzt, ohne Spiel geprüft
 - **bringt AoE4 mit**: das Spiel hat es selbst, der Mod ändert nichts daran

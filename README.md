@@ -2,7 +2,7 @@
 
 Ein Spielmodus, der die Regeln, Namen und die sechs Einsätze von [Empires of Revelation](https://github.com/TonyR600/empires-of-revelation) in AoE4 nachbaut. Was geht und was nicht, steht in [FEATURES.md](FEATURES.md).
 
-Der Mod lief **noch nie im Spiel**. Für den ersten Lauf brauchst du etwa die Schritte 1 bis 4.
+Der Mod ist im Content Editor **gebaut**, lief aber **noch nie im Spiel**. Auf Tonys PC sind die Schritte 1 bis 3 erledigt, weiter geht es dort mit Schritt 4.
 
 ## Was hier liegt
 
@@ -20,35 +20,41 @@ Dateien von AoE4 liegen nicht hier.
 
 ## 1. Projekt im Editor anlegen
 
-Den Content Editor hast du schon. Du startest ihn über Steam oder mit `EssenceEditor.exe` im Spielordner.
+Den Content Editor startest du über Steam oder mit `EssenceEditor.exe` im Spielordner.
 
-1. Neuen Mod anlegen, Art **Game Mode**, Vorlage **Template with Examples**.
-2. Name: `Empires of Revelation`. Merk dir den Projektordner.
-3. Einmal speichern und den Editor schließen.
+1. **Create A New Mod**, dann **Game Mode**, dann **Next**.
+2. Template **template with examples**, Game Mode Name `Empires of Revelation`, **Next**.
+3. Eine Beschreibung eintragen, sie ist Pflicht. Unter Location steht der Ort (Vorgabe: Dokumente), unter Locale die Sprache. Nimm **Deutsch** oder **English**, andere lehnt das Installationsskript ab.
+4. **Finish**, danach den Editor schließen.
 
-Die genauen Bezeichnungen im Editor können abweichen. Ich konnte sie nur nachlesen, nicht ausprobieren.
+Der Editor legt am gewählten Ort den Ordner `Empires of Revelation` an.
 
 ## 2. Unsere Dateien hineinkopieren
 
 In diesem Ordner, mit deinem Projektpfad:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\install.ps1 -Project "C:\Pfad\zu\deinem\Projekt"
+powershell -ExecutionPolicy Bypass -File tools\install.ps1 -Project "$HOME\Documents\Empires of Revelation"
 ```
 
-Das Skript trägt die Kennung deines Mods ein und behält den Namen des Spielmodus aus der Vorlage. Ersetzte Dateien sichert es unter `eor-backup` im Projekt. Mit `-WhatIf` am Ende zeigt es nur, was es täte. Nach jeder Änderung an den Skripten führst du es wieder aus.
+Das Skript
 
-## 3. Texte und Bauen
+- trägt die Kennung deines Mods ein und ersetzt das Beispielskript der Vorlage,
+- entfernt die Beispieloption „Resources Per Minute“, die bei uns nichts bewirkt,
+- ergänzt die zweite Sprache und schreibt alle Texte auf Deutsch und Englisch.
 
-1. Projekt öffnen und die `.locdb` unter `locdb` aufmachen. Dort müssen Texte ab Nummer 11 stehen, zum Beispiel „Siedlung“.
-2. Fehlt Deutsch: **Tools → Settings → Localization Settings → Edit Translations** einschalten, dann in der `.locdb` unter **Locales** Deutsch hinzufügen. Danach Schritt 2 wiederholen ([Anleitung der Community](https://callfreak.github.io/aoeiv-unoffical-api/docs/how-to-translate)).
-3. Mod bauen. Bricht der Bau ab, brauche ich die erste Fehlerzeile.
+Ersetzte Dateien sichert es unter `eor-backup` im Projekt. Mit `-WhatIf` am Ende zeigt es nur, was es täte. Nach jeder Änderung an den Skripten führst du es bei geschlossenem Editor wieder aus und baust neu.
 
-Zeigt das Spiel Nummern statt Namen, sind die Texte nicht angekommen.
+## 3. Bauen
+
+1. Die `.aoe4mod` im Projektordner öffnen. Unten unter **Output** darf keine rote Zeile zu den Texten stehen. Zwei Meldungen „missing alias“ und „mecommand.lua“ sind normal.
+2. **Build → Build Mod**. Am Ende steht „Package [Archive] created“ mit einem grünen Balken.
+
+Der fertige Mod liegt danach auch in `Dokumente\My Games\Age of Empires IV\mods\extension\local`, wo das Spiel ihn sucht.
 
 ## 4. Testen
 
-1. AoE4 starten, eigene Partie anlegen, unter den Mods den Spielmodus wählen.
+1. AoE4 starten, **Einzelspieler → Gefecht**, neue Partie anlegen, in den Einstellungen den Spielmodus **Empires of Revelation** wählen. Lokale Mods tragen einen roten Schraubenschlüssel und laufen nur ohne weitere Mitspieler.
 2. Volk England, Frankreich, HRR oder Byzanz, ein Computergegner, eine flache Karte.
 3. Im Startfenster **Freies Spiel** oder einen Einsatz wählen. Ohne Wahl beginnt nach einer Minute das freie Spiel.
 4. Für das Protokoll das Spiel mit der Startoption `-dev` starten und den Editor über **Attach** verbinden. Unsere Zeilen beginnen mit `[EoR]`.
@@ -60,6 +66,7 @@ Darauf achten:
 - Kostet eine bestellte Einheit genau einmal?
 - Steigt das Dorfzentrum auf, und schaltet AoE4 dabei die neuen Gebäude frei?
 - Zählen besiegte Einheiten in der Rangliste?
+- Endet die Partie, wenn du aufgibst?
 - Läuft die Partie nach Speichern und Laden weiter?
 
 ## 5. Karten für die Einsätze
@@ -74,11 +81,12 @@ Erst nach einem erfolgreichen Test und nur durch dich, denn es braucht dein Kont
 
 | Geprüft | Ergebnis |
 | --- | --- |
-| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 445 Prüfungen bestanden |
+| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 453 Prüfungen bestanden |
 | Funktionsnamen, Zahl und Art der Werte gegen die installierte Doku | keine Abweichung außer den begründeten Ausnahmen in `tests/engine.pl` |
 | 233 Bauplannamen gegen das installierte Spiel | alle vorhanden |
-| Installationsskript an einem nachgebauten Projekt | läuft |
-| Bau im Editor | **nicht getestet** |
+| Installationsskript am echten Projekt des Editors | läuft, ein zweiter Lauf ändert nichts |
+| Bau im Editor, 28.12.2026 | 18 Dateien, kein Fehler. Ob der Bau die Skripte auch auf Schreibfehler prüft, ist offen |
+| Texte im gebauten Mod | 174 je Sprache, Deutsch und Englisch |
 | Lauf im Spiel, allein oder im Netz | **nicht getestet** |
 
 Diese Stellen beruhen auf Annahmen und fallen im ersten Lauf am ehesten auf:
