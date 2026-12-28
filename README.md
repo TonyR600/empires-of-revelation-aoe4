@@ -2,7 +2,7 @@
 
 Ein Spielmodus, der die Regeln und Namen von [Empires of Revelation](https://github.com/TonyR600/empires-of-revelation) in AoE4 nachbaut. Was geht und was nicht, steht in [FEATURES.md](FEATURES.md).
 
-Der Spielmodus **läuft im Spiel**, geprüft gegen den Computer am 28.12.2026. Was noch offen ist, steht im [Prüfstand](#prüfstand). Auf Tonys PC sind die Schritte 1 bis 3 erledigt, weiter geht es dort mit Schritt 4.
+**Version 0.1** ist seit dem 28.12.2026 im Mod-Portal von AoE4 veröffentlicht. Der Spielmodus **läuft im Spiel**, geprüft gegen den Computer. Was noch offen ist, steht im [Prüfstand](#prüfstand). Auf Tonys PC sind die Schritte 1 bis 3 erledigt, weiter geht es dort mit Schritt 4.
 
 ## Was hier liegt
 
@@ -71,7 +71,7 @@ Die Einsätze 1, 2, 4 und 6 brauchen Gelände, das ein Skript nicht malen kann. 
 
 ## 6. Veröffentlichen
 
-Erst nach einem erfolgreichen Test und nur durch dich, denn es braucht dein Konto und die Zustimmung zu den Bedingungen. Der Editor lädt den gebauten Mod ins Mod-Portal hoch. Beschreibung und Bild gibst du dort an.
+Im Spiel unter **Mods → Meine Mods** den gebauten Mod wählen, dann **Mod veröffentlichen**. Ein neuer Stand überschreibt den alten. Version und Beschreibung stehen in `tools/install.ps1` (`$version`, `$about`), das Bild ist `assets\mod.png` im Editor-Projekt. Einspielen und Bauen gehen voraus.
 
 ## Prüfstand
 
