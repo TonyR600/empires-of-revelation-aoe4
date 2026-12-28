@@ -65,7 +65,7 @@ function EOR_Arg(value)
 	return value
 end
 
--- Volk der Partie als eng, fre, hre oder byz. Andere Völker behalten ihre Werte.
+-- Volk der Partie als eng, fre, hre oder byz. Für andere Völker kennt der Mod keine Baupläne.
 function EOR_Realm(player)
 	local name = string.lower(tostring(Player_GetRaceName(player)))
 	if string.find(name, "engl", 1, true) then return "eng" end
@@ -304,8 +304,6 @@ function EOR_OnInit()
 			seen = {},
 			buildings = {},
 			squads = {},
-			base = {},      -- gemessene AoE4-Lebenspunkte je Bauplan
-			tuned = {},     -- Kennung -> Bauplan und Faktor
 		}
 		local p = EOR.players[i]
 		EOR_ResetProduction(p)
@@ -321,7 +319,7 @@ end
 function EOR_Begin()
 	for _, p in ipairs(EOR.players) do
 		EOR_DetectAge(p)
-		EOR_ApplyRealm(p)
+		EOR_ApplyAccess(p)
 		EOR_Scan(p)
 		EOR_StartVillage(p)
 		EOR_StartFlock(p)
@@ -354,7 +352,6 @@ function EOR_Second()
 	for _, p in ipairs(EOR.players) do
 		EOR_Scan(p)
 		if p.alive then
-			EOR_TuneHealth(p)
 			EOR_AgeTick(p)
 			EOR_ScoreTick(p)
 			EOR_ReinforceTick(p)

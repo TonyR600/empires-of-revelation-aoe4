@@ -88,7 +88,9 @@ function EOR_StartFree()
 	EOR.started = World_GetGameTime()
 	EOR_StartDiplomacy()
 	for _, p in ipairs(EOR.players) do
-		EOR_UpdateAccess(p)
+		if EOR.rps then
+			EOR_ApplyRps(p)
+		end
 		if not p.human then
 			AI_Enable(p.id, true)
 		end
@@ -495,7 +497,7 @@ function EOR_Draft(guard, strength)
 	guard.recruit = time + rule.train[level]
 	local line = rule.lines[guard.drafted % #rule.lines + 1]
 	guard.drafted = guard.drafted + 1
-	local cost = EOR_LINES[line].cost
+	local cost = EOR_Cost(rival, EOR_AnyVariant(rival, line))
 	if not EOR_Has(rival, cost) then
 		return
 	end

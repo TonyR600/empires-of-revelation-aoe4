@@ -1,6 +1,6 @@
 #!/usr/bin/env perl
 # Erzeugt aus den Quellen von Empires of Revelation:
-#   assets/scar/eor/eor_data.scar       Werte der Einheiten, Gebäude und Stufen
+#   assets/scar/eor/eor_data.scar       Start, Aufstieg, Baupläne und Namen
 #   assets/scar/eor/eor_missions.scar   Aufstellung und Ziele der Einsätze
 #   assets/locdb/eor_de.csv, eor_en.csv Texte (Vorlage, Nummer = Textkennung)
 # Aufruf aus dem Repo:  perl tools/generate.pl [Ordner des Hauptprojekts]
@@ -19,21 +19,13 @@ sub snake { my $s = $_[0]; $s =~ s/([a-z])([A-Z])/$1_$2/g; lc $s }
 
 # --- Einheiten und Gebäude aus catalog.rs ---
 my $cat = slurp("$repo/sim/src/catalog.rs");
-my (%unit, @unit, %building, @building);
+my (@unit, %building, @building);
 my ($units) = $cat =~ /static UNITS:.*?= \[(.*?)\n\];/s or die 'UNITS';
-for my $e (split /\n    UnitStats \{/, $units) {
-    $e =~ /unit\(\s*"(\w+)",\s*\[([^\]]+)\],\s*([\d.]+),\s*([\d.]+),\s*BuildingKind::(\w+)/s or next;
-    my %u = (id => $1, cost => cost($2), hp => $3 + 0, at => snake($5), time => 20, age => 1);
-    $u{time} = $1 + 0 if $e =~ /train_time: ([\d.]+)/;
-    $u{age}  = $1 if $e =~ /min_age: (\d)/;
-    $unit{$u{id}} = \%u; push @unit, \%u;
-}
+for my $e (split /\n    UnitStats \{/, $units) { push @unit, $1 if $e =~ /unit\(\s*"(\w+)"/ }
 @unit == 15 or die 'Erwartet: 15 Einheiten, gefunden: ' . @unit;
 my ($blds) = $cat =~ /static BUILDINGS:.*?= \[(.*?)\n\];/s or die 'BUILDINGS';
-while ($blds =~ /((?:BuildingStats \{(?:(?!\.\.building).)*?\.\.)?)building\(\s*"(\w+)",\s*\[([^\]]+)\],\s*([\d.]+),\s*\((\d+), (\d+)\),\s*([\d.]+)/gs) {
-    my ($pre, @v) = ($1, $2, $3, $4, $5, $6, $7);
-    my %b = (id => $v[0], cost => cost($v[1]), hp => $v[2] + 0, w => $v[3], d => $v[4], time => $v[5] + 0, age => 1);
-    $b{age} = $1 if $pre =~ /min_age: (\d)/;
+while ($blds =~ /building\(\s*"(\w+)",\s*\[[^\]]+\],\s*[\d.]+,\s*\((\d+), (\d+)\)/gs) {
+    my %b = (id => $1, w => $2, d => $3);
     $building{$b{id}} = \%b; push @building, \%b;
 }
 @building == 20 or die 'Erwartet: 20 Gebäude, gefunden: ' . @building;
@@ -42,23 +34,13 @@ my @ages = $ages =~ /\[([^\]]+)\]/g;
 my ($stock) = $cat =~ /START_STOCK: Cost = \[([^\]]+)\]/ or die;
 my ($folk)  = $cat =~ /START_VILLAGERS: usize = (\d+)/ or die;
 my ($aget)  = $cat =~ /AGE_UP_TIME: f32 = ([\d.]+)/ or die;
-my ($seconds) = $cat =~ /\[(14\., [^\]]+)\]\[self as usize\]/ or die 'training_seconds';
-my @retinue_time = map { $_ + 0 } split /,\s*/, $seconds;
-my ($gm) = $cat =~ /gather_multiplier.*?match self \{(.*?)\n        \}/s or die;
-my @gather = $gm =~ /=> \[([^\]]+)\]/g;
 
 # --- Stufen aus lines.rs ---
 my $lines = slurp("$repo/sim/src/lines.rs");
 my %stage;
 while ($lines =~ /static (\w+): \[Stage; \d\] = \[(.*?)\];/gs) {
     my ($line, $body) = (lc $1, $2);
-    while ($body =~ /(base|step)\((.*?)\)/gs) {
-        my ($k, @a) = ($1, map { s/^\s+|\s+$//gr } split /,/, $2);
-        my %s = (age => $a[0], hp => $a[1] + 0, attack => $a[2] + 0, wood => 0, gold => 0, time => 0);
-        @s{qw(wood gold time)} = map { $_ + 0 } @a[3 .. 5] if $k eq 'step';
-        ($s{name}) = $a[-1] =~ /"(\w+)"/ or next;
-        push @{ $stage{$line} }, \%s;
-    }
+    push @{ $stage{$line} }, $1 while $body =~ /"(\w+)"\s*\)/g;
 }
 keys %stage == 15 or die 'Erwartet: 15 Linien, gefunden: ' . keys %stage;
 
@@ -72,7 +54,7 @@ my ($pd, $pe) = (po('de'), po('en'));
 
 # --- Zuordnung zu den Bauplänen in AoE4 (Namen: aoe4world/data) ---
 my @civ = qw(eng fre hre byz);
-# Linie => [Rumpf des Bauplans, Stufen in AoE4, Völker]. NN = Stufe, CC = Volk.
+# Linie => Rumpf des Bauplans, Stufen in AoE4, Völker, Linie der Namen. NN = Stufe, CC = Volk.
 my @map = (
     [villager => 'unit_villager_1_CC', [1], \@civ],
     # England beginnt in AoE4 mit Stufe 2, Stufe 1 gibt es dort nicht.
@@ -80,7 +62,8 @@ my @map = (
     [spearman => 'unit_spearman_NN_CC', [1 .. 4], [qw(fre hre byz)]],
     [archer   => 'unit_archer_NN_CC', [2 .. 4], [qw(eng fre hre byz)]],
     [horseman => 'unit_horseman_NN_CC', [2 .. 4], \@civ],
-    [man_at_arms => 'unit_manatarms_NN_CC', [2 .. 4], [qw(eng hre)]],
+    [man_at_arms => 'unit_manatarms_NN_CC', [1 .. 4], ['eng']],
+    [man_at_arms => 'unit_manatarms_NN_CC', [2 .. 4], ['hre']],
     [man_at_arms => 'unit_manatarms_NN_CC', [3, 4], ['fre']],
     [crossbowman => 'unit_crossbowman_NN_CC', [3, 4], \@civ],
     [knight => 'unit_knight_NN_CC', [3, 4], [qw(eng hre byz)]],
@@ -89,20 +72,23 @@ my @map = (
     [mangonel => 'unit_mangonel_3_CC', [3], \@civ],
     [trebuchet => 'unit_trebuchet_4_cw_CC', [4], \@civ],
     # Truppe des Volkes: In AoE4 gibt es je Bauplan nur einen Namen.
-    [yeoman => 'unit_archer_NN_CC', [3, 4], ['eng']],
-    [ordonnance => 'unit_knight_NN_CC', [3, 4], ['fre']],
+    # Englands Schützen bleiben eine Linie, sonst stünden sie doppelt in der Leiste.
+    [archer => 'unit_archer_NN_CC', [3, 4], ['eng'], 'yeoman'],
+    [ordonnance => 'unit_knight_NN_CC', [2 .. 4], ['fre']],
     [landsknecht => 'unit_landsknecht_NN_CC', [3, 4], ['hre']],
     [varangian => 'unit_manatarms_NN_CC', [3, 4], ['byz']],
 );
 my (%byciv, %taken);
 for my $m (reverse @map) {
-    my ($line, $tpl, $ns, $cs) = @$m;
+    my ($line, $tpl, $ns, $cs, $named) = @$m;
     for my $c (@$cs) {
         for my $n (reverse @$ns) {
             (my $bp = $tpl) =~ s/NN/$n/; $bp =~ s/CC/$c/;
             next if $taken{$bp}++;
-            my ($s) = grep { $_->{name} =~ /_$n$/ } @{ $stage{$line} } or die "$line $n";
-            unshift @{ $byciv{$c} }, { bp => $bp, line => $line, n => $n, s => $s };
+            # AoE4 beginnt manche Linie früher als wir, dort gilt der Name unserer ersten Stufe.
+            my @s = @{ $stage{ $named // $line } };
+            my ($s) = ((grep { /_$n$/ } @s), $s[0]);
+            unshift @{ $byciv{$c} }, { bp => $bp, line => $line, n => $n, name => $s };
         }
     }
 }
@@ -163,34 +149,21 @@ my $o = "-- Erzeugt von tools/generate.pl aus sim/src und game/i18n. Nicht von H
 $o .= sprintf("\t[\"%s\"] = %d,\n", $_, $loc{$_}) for map { $_->[0] } @loc;
 $o .= "}\n\nEOR_START = {stock = " . cost($stock) . ", villagers = $folk}\n";
 $o .= "EOR_AGE_UP = {time = " . ($aget + 0) . ", cost = {" . join(', ', map { cost($_) } @ages) . "}}\n\n";
-$o .= "-- Werte je Linie: Kosten und Ausbildungszeit aus catalog.rs, Stammgebäude, Zeitalter.\nEOR_LINES = {\n";
-$o .= "\t$_->{id} = {cost = $_->{cost}, time = $_->{time}, at = \"$_->{at}\", age = $_->{age}},\n" for @unit;
-$o .= "}\n\n-- Je Volk die Baupläne in AoE4 mit Name und Lebenspunkten unserer Stufe.\nEOR_UNITS = {\n";
+$o .= "-- Je Volk die Baupläne in AoE4 mit dem Namen unserer Stufe.\nEOR_UNITS = {\n";
 for my $c (@civ) {
     $o .= "\t$c = {\n";
     for (@{ $byciv{$c} }) {
         my ($body, $n) = $_->{bp} =~ /^unit_(\w+?)_(\d)_/;
         my ($u) = grep { /^$n/ } @{ $up{$body}{$c} || [] };
         my $x = defined $u ? ", upgrade = \"upgrade_unit_${body}_$u\"" : "";
-        $o .= "\t\t{bp = \"$_->{bp}\", line = \"$_->{line}\", stage = $_->{n}, name = \"name.$_->{s}{name}\", hp = $_->{s}{hp}$x},\n";
+        $o .= "\t\t{bp = \"$_->{bp}\", line = \"$_->{line}\", stage = $_->{n}, name = \"name.$_->{name}\"$x},\n";
     }
     $o .= "\t},\n";
-}
-$o .= "}\n\n-- Stufenforschung: Kosten und Dauer je Linie und Zielstufe.\nEOR_STAGES = {\n";
-for my $l (map { $_->{id} } @unit) {
-    my @s = grep { $_->{time} } @{ $stage{$l} } or next;
-    $o .= "\t$l = {" . join(', ', map { my ($n) = $_->{name} =~ /_(\d)$/; "[$n] = {wood = $_->{wood}, gold = $_->{gold}, time = $_->{time}}" } @s) . "},\n";
 }
 $o .= "}\n\nEOR_BUILDINGS = {\n";
 for my $m (@bmap) {
     my $b = $building{ $m->[0] } or die $m->[0];
-    $o .= "\t{key = \"$b->{id}\", bp = \"$m->[1]\", name = \"name.$b->{id}\", cost = $b->{cost}, hp = $b->{hp}, time = $b->{time}, age = $b->{age}},\n";
-}
-$o .= "}\n\n-- Volksvorteil beim Sammeln und Ausbildungszeit der gemeinsamen Truppe.\nEOR_REALMS = {\n";
-my @ret = ([archer => 'yeoman'], [knight => 'ordonnance'], [spearman => 'landsknecht'], [man_at_arms => 'varangian']);
-for my $i (0 .. 3) {
-    my @g = map { $_ + 0 } split /,\s*/, $gather[$i];
-    $o .= "\t$civ[$i] = {food = $g[0], wood = $g[1], gold = $g[2], stone = $g[3], fast = \"$ret[$i][0]\", fast_time = $retinue_time[$i], retinue = \"$ret[$i][1]\"},\n";
+    $o .= "\t{key = \"$b->{id}\", bp = \"$m->[1]\", name = \"name.$b->{id}\"},\n";
 }
 $o .= "}\n";
 spew("$mod/assets/scar/eor/eor_data.scar", $o);

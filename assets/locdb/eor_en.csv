@@ -123,43 +123,57 @@
 132,,,,ui.msg_unallied,,%1TEXT% and %2TEXT% are enemies
 133,,,,ui.msg_worker_none,,No free source nearby
 134,,,,ui.msg_brood,,New animal in the herd
-135,,,,ui.msg_no_realm,,Empires of Revelation has no such realm. It keeps its AoE4 values.
-136,,,,ui.msg_check_ok,,Self-test: all %1TEXT% costs match
-137,,,,ui.msg_check_bad,,Self-test: %1TEXT% of %2TEXT% costs differ
-138,,,,ui.msg_mission_seats,,The campaign needs exactly one human and one computer opponent.
-139,,,,ui.msg_mission_realm,,This mission was made for another realm. Values and names follow yours.
-140,,,,ui.msg_mission_place,,%1TEXT% buildings found no room on this map
-141,,,,ui.goal_village_near,,Clear the guard village at the near ascent
-142,,,,ui.goal_village_far,,Clear the guard village at the far ascent
-143,,,,ui.intro,,Prologue
-144,,,,ui.close,,Close
-145,,,,ui.next,,Next
-146,,,,ui.opponent,,Opponent: %1TEXT%
-147,,,,mission.1,,How Much Farther?
-148,,,,officer.1,,Richard I the Lionheart
-149,,,,mission.2,,The Market on the Stair
-150,,,,officer.2,,Edward III
-151,,,,mission.3,,The Woods Behind the Houses
-152,,,,officer.3,,Philip II Augustus
-153,,,,mission.4,,The Narrow Bend
-154,,,,officer.4,,Louis IX
-155,,,,mission.5,,The Two Ascents
-156,,,,officer.5,,Otto I
-157,,,,mission.6,,The Other End of the Road
-158,,,,officer.6,,Frederick I Barbarossa
-159,,,,intro.1,,"For a year now, places have been vanishing. It always happens on a night of the new moon. In the evening a village is still there. By morning it is gone, with everyone who was in it."
-160,,,,intro.2,,"Where it stood, a place from long ago appears, with its people and often their king. For them only one night has passed. At the next new moon that place vanishes again, with everyone in it. Only those who are away from home are left behind."
-161,,,,intro.3,,"This land has changed rulers many times in a thousand years. English and French kings, Holy Roman emperors and emperors of Byzantium have all ruled here. Whoever comes back thinks the land is his. So even the English fight an English king."
-162,,,,intro.4,,"I am Venn, a surveyor. I have compared maps from every century. One ridge looks the same on all of them. It has never vanished. Whatever stands on the ridge at new moon stays."
-163,,,,intro.5,,"On the ridge stands a stair that leads into thin air. It belonged to a city beside the ridge. The city vanished. Only the stair stood on the ridge, and it remained. Beside it there is room for a new town."
-164,,,,intro.6,,"Eda is a carpenter from our valley. She has taken the doorpost out of her house. Her children's heights are carved into it. Our valley is not on the ridge, and the new moon is close. ""How much farther?"" she asks."
-165,,,,intro.7,,"We will build a town on the ridge, with a quarter for each of the four realms. Whoever comes should be able to stay. I know the way. You lead the watch. Its soldiers always come from the people who are on their way to us."
-166,,,,goal.white_line,,Out of the Valley
-167,,,,goal.stake_arrived,,Reached the Stair
-168,,,,goal.house_inner,,House by Inner Woods
-169,,,,goal.house_outer,,House by West Road
-170,,,,goal.gate_broken,,Gate at the Rock Destroyed
-171,,,,goal.gathering,,Villager at the cleared Gathering Place
-172,,,,goal.center_north,,Town Center on North Square
-173,,,,goal.center_south,,Town Center on South Square
-174,,,,goal.destroy_enemy_town,,Destroy the last enemy Town Center
+135,,,,ui.msg_no_realm,,Empires of Revelation has no such realm. Control workers and troops as in AoE4.
+136,,,,ui.msg_check_bad,,Self-test: %1TEXT% of %2TEXT% blueprints are missing
+137,,,,ui.msg_mission_seats,,The campaign needs exactly one human and one computer opponent.
+138,,,,ui.msg_mission_realm,,This mission was made for another realm. Names follow yours.
+139,,,,ui.msg_mission_place,,%1TEXT% buildings found no room on this map
+140,,,,ui.goal_village_near,,Clear the guard village at the near ascent
+141,,,,ui.goal_village_far,,Clear the guard village at the far ascent
+142,,,,ui.intro,,Prologue
+143,,,,ui.close,,Close
+144,,,,ui.next,,Next
+145,,,,ui.opponent,,Opponent: %1TEXT%
+146,,,,ui.guide,,Build Order Guide · %1TEXT% of %2TEXT%
+147,,,,ui.guide_1,,Select the Town Center and turn on ∞ for Villagers
+148,,,,ui.guide_2,,4 workers on food
+149,,,,ui.guide_3,,Have 2 build a Lumber Camp by the woods
+150,,,,ui.guide_4,,Build a House
+151,,,,ui.guide_5,,3 workers on wood
+152,,,,ui.guide_6,,2 workers on gold
+153,,,,ui.guide_7,,Place 2 Farms
+154,,,,ui.guide_8,,Second House before the 20th Villager
+155,,,,ui.guide_9,,"Build a Barracks, keep 200 gold for the age-up"
+156,,,,ui.guide_10,,Reserve the age-up from 300 food
+157,,,,ui.guide_11,,"Reach the second age, keep training Villagers"
+158,,,,ui.msg_near,,"Housing is running low, build a House"
+159,,,,ui.msg_full,,"No housing left, build a House"
+160,,,,ui.msg_max,,Population limit reached
+161,,,,mission.1,,How Much Farther?
+162,,,,officer.1,,Richard I the Lionheart
+163,,,,mission.2,,The Market on the Stair
+164,,,,officer.2,,Edward III
+165,,,,mission.3,,The Woods Behind the Houses
+166,,,,officer.3,,Philip II Augustus
+167,,,,mission.4,,The Narrow Bend
+168,,,,officer.4,,Louis IX
+169,,,,mission.5,,The Two Ascents
+170,,,,officer.5,,Otto I
+171,,,,mission.6,,The Other End of the Road
+172,,,,officer.6,,Frederick I Barbarossa
+173,,,,intro.1,,"For a year now, places have been vanishing. It always happens on a night of the new moon. In the evening a village is still there. By morning it is gone, with everyone who was in it."
+174,,,,intro.2,,"Where it stood, a place from long ago appears, with its people and often their king. For them only one night has passed. At the next new moon that place vanishes again, with everyone in it. Only those who are away from home are left behind."
+175,,,,intro.3,,"This land has changed rulers many times in a thousand years. English and French kings, Holy Roman emperors and emperors of Byzantium have all ruled here. Whoever comes back thinks the land is his. So even the English fight an English king."
+176,,,,intro.4,,"I am Venn, a surveyor. I have compared maps from every century. One ridge looks the same on all of them. It has never vanished. Whatever stands on the ridge at new moon stays."
+177,,,,intro.5,,"On the ridge stands a stair that leads into thin air. It belonged to a city beside the ridge. The city vanished. Only the stair stood on the ridge, and it remained. Beside it there is room for a new town."
+178,,,,intro.6,,"Eda is a carpenter from our valley. She has taken the doorpost out of her house. Her children's heights are carved into it. Our valley is not on the ridge, and the new moon is close. ""How much farther?"" she asks."
+179,,,,intro.7,,"We will build a town on the ridge, with a quarter for each of the four realms. Whoever comes should be able to stay. I know the way. You lead the watch. Its soldiers always come from the people who are on their way to us."
+180,,,,goal.white_line,,Out of the Valley
+181,,,,goal.stake_arrived,,Reached the Stair
+182,,,,goal.house_inner,,House by Inner Woods
+183,,,,goal.house_outer,,House by West Road
+184,,,,goal.gate_broken,,Gate at the Rock Destroyed
+185,,,,goal.gathering,,Villager at the cleared Gathering Place
+186,,,,goal.center_north,,Town Center on North Square
+187,,,,goal.center_south,,Town Center on South Square
+188,,,,goal.destroy_enemy_town,,Destroy the last enemy Town Center

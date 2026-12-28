@@ -11,7 +11,9 @@ das Skript nur, was es täte.
 param(
     [Parameter(Mandatory)][string]$Project,
     # Nur nötig, wenn das Projekt mehrere Spielmodi enthält.
-    [string]$Mode
+    [string]$Mode,
+    # Prüfbau: spielt sich selbst (tests\probe.scar). Danach ohne -Probe neu bauen.
+    [switch]$Probe
 )
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) 'assets'
@@ -75,7 +77,16 @@ foreach ($file in Get-ChildItem -Path (Join-Path $source 'scar\eor') -Filter '*.
     if ($file.Name -eq 'eor_guid.scar') { $text = $text -replace '0{32}', $id.ToString('N') }
     Save-Text (Join-Path $assets "scar\eor\$($file.Name)") $text $plain
 }
-Save-Text $script ([IO.File]::ReadAllText((Join-Path $source 'scar\winconditions\eor.scar'))) $plain
+$entryText = [IO.File]::ReadAllText((Join-Path $source 'scar\winconditions\eor.scar'))
+$probeFile = Join-Path $assets 'scar\eor\eor_probe.scar'
+if ($Probe) {
+    Save-Text $probeFile ([IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot) 'tests\probe.scar'))) $plain
+    $entryText = $entryText -replace '(import\("eor/eor_ui\.scar"\))', "`$1`nimport(`"eor/eor_probe.scar`")"
+}
+elseif ((Test-Path -LiteralPath $probeFile) -and $PSCmdlet.ShouldProcess($probeFile, 'Prüfskript entfernen')) {
+    Remove-Item -LiteralPath $probeFile
+}
+Save-Text $script $entryText $plain
 
 # Der Spielmodus. Die Beispieloption der Vorlage hätte bei uns keine Wirkung,
 # und als Beschreibung zeigt er die des Mods (Text 2).

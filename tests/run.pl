@@ -31,36 +31,35 @@ start => sub {
     }
     ok($w{open}, 'offene Karte'); is(eor('errors'), 0, 'Fehler im Protokoll'); is($w{module}, 'EOR', 'Modul');
     Engine::run(3);
-    is(eor('selftest', 'wrong'), 0, 'Selbsttest Kosten'); ok(eor('selftest', 'checked') > 140, 'Selbsttest Umfang');
-    is(Engine::price(p(1), 'unit_spearman_2_eng')->{food}, 60, 'Speer Nahrung'); is(Engine::price(p(2), 'unit_knight_3_fre')->{gold}, 105, 'Chevalier Gold');
-    is(Engine::price(p(3), 'upgrade_unit_horseman_4')->{wood}, 110, 'Stufe Husar'); is(p(1)->{gather}{resource_entity_harvest_rate_wood}, 1.025, 'Volksvorteil Holz');
-    my ($v) = grep { $_->{bp} =~ /villager/ } Engine::squads_of(p(1)); is($v->{hp}, 50, 'Leben Dorfbewohner');
-    my ($tc) = Engine::entities_of(p(1)); is($tc->{hp}, 2400, 'Leben Dorfzentrum');
-    is(p(1)->{avail}{building_econ_market_control_eng}, 'ITEM_REMOVED', 'kein Markt'); is(p(1)->{avail}{building_defense_keep_eng}, 'ITEM_LOCKED', 'Burg erst in III');
+    is(eor('selftest', 'wrong'), 0, 'Selbsttest Baupläne'); ok(eor('selftest', 'checked') > 140, 'Selbsttest Umfang');
+    # Werte und Zeitalter der Einheiten und Gebäude bleiben die von AoE4
+    is(join(' ', sort grep { /^Modif/ } keys %Engine::called), '', 'kein Eingriff in Werte');
+    is(p(1)->{avail}{building_econ_market_control_eng}, 'ITEM_REMOVED', 'kein Markt'); is(p(1)->{avail}{building_defense_keep_eng} // '-', '-', 'Burg nach den Regeln von AoE4');
+    is(p(2)->{avail}{unit_knight_2_fre} // '-', '-', 'Chevalier ab II wie in AoE4');
     is(p(1)->{ai} && p(2)->{ai}, 0, 'KI wartet auf die Wahl');
     ok(shown('start_show'), 'Startfenster offen'); Engine::click(p(1), 'free'); is(p(2)->{ai}, 1, 'KI spielt'); is(eor('mode'), 'free', 'freies Spiel');
     is(${ shown('start_show') }, 0, 'Startfenster zu');
 },
 unknown_realm => sub {
     start(['chinese', 1], ['english', 0]); Engine::click(p(1), 'free'); Engine::run(5);
-    is(eor('errors'), 0, 'fremdes Volk ohne Fehler'); is(count(p(1), 'villager'), 7, 'fremdes Volk behält Start'); is(Engine::price(p(1), 'unit_spearman_1_chi')->{wood}, 33, 'fremdes Volk behält Kosten');
+    is(eor('errors'), 0, 'fremdes Volk ohne Fehler'); is(count(p(1), 'villager'), 7, 'fremdes Volk behält Start'); ok(!%{ p(1)->{avail} }, 'fremdes Volk ohne Sperren');
 },
 ages => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free');
     Engine::click(p(1), 'age'); Engine::run(2); is(${ f(1, 'age_reserved') }, 1, 'Aufstieg vorgemerkt'); is(p(1)->{res}{food}, 200, 'noch nichts bezahlt');
     p(1)->{res}{food} = 450; p(1)->{res}{gold} = 210; Engine::run(2); is(p(1)->{res}{food}, 50, 'Aufstieg bezahlt'); is(f(1, 'age'), 1, 'läuft');
-    Engine::run(57); is(f(1, 'age'), 1, 'noch nicht fertig'); Engine::run(4); is(f(1, 'age'), 2, 'Ringwall'); ok(p(1)->{up}{feudal_age}, 'AoE4-Zeitalter'); is(p(1)->{avail}{building_tech_unit_infantry_control_eng}, 'ITEM_UNLOCKED', 'Schmiede frei');
+    Engine::run(57); is(f(1, 'age'), 1, 'noch nicht fertig'); Engine::run(4); is(f(1, 'age'), 2, 'Ringwall'); ok(p(1)->{up}{feudal_age}, 'AoE4-Zeitalter');
     is(f(1, 'score', 'age'), 1, 'Punkte Aufstieg');
 },
 production => sub {
     for my $free (0, 1) {
-        start(['english', 1], ['french', 0]); $w{freequeue} = $free; Engine::click(p(1), 'free');
+        start(['french', 1], ['english', 0]); $w{freequeue} = $free; Engine::click(p(1), 'free');
         my $b = building(p(1), 'unit_infantry_control'); Engine::run(2); rich(p(1)); $w{selected} = [$b]; Engine::run(1);
-        ok(shown('prod1_show'), 'Speer wählbar'); is(${ shown('prod2_show') }, 0, 'Waffenknecht erst in II');
-        Engine::click(p(1), 'order1'); Engine::run(3); is(p(1)->{res}{food}, 9000 - 60, "bezahlt (Spiel bucht " . ($free ? 'nicht ' : '') . 'selbst)');
+        ok(shown('prod1_show'), 'Speer wählbar'); is(${ shown('prod2_show') }, 0, 'Waffenknecht erst in III');
+        Engine::click(p(1), 'order1'); Engine::run(3); is(p(1)->{res}{food}, 9000 - 79, "bezahlt (Spiel bucht " . ($free ? 'nicht ' : '') . 'selbst)');
         Engine::click(p(1), 'order1', 1); Engine::run(2); is(scalar @{ $b->{q} }, 4, 'nur vier passen in den Wohnraum'); is(Engine::field(Engine::seat(1), 'reserved', 1, 'line') // '', 'spearman', 'Rest vorgemerkt');
         building(p(1), 'house_control', 30); Engine::run(2); is(scalar @{ $b->{q} }, 6, 'nach dem Hausbau eingereiht');
-        is(p(1)->{res}{food}, 9000 - 360, 'sechs bezahlt'); is(p(1)->{res}{wood}, 9000 - 120, 'Holz bezahlt');
+        is(p(1)->{res}{food}, 9000 - 6 * 79, 'sechs bezahlt'); is(p(1)->{res}{wood}, 9000 - 6 * 33, 'Holz bezahlt');
     }
 },
 continuous => sub {
@@ -71,10 +70,27 @@ continuous => sub {
     $b->{alive} = 0; Engine::click(p(1), 'loop1'); Engine::run(2); is(eor('errors'), 0, 'zerstörtes Gebäude');
 },
 reservation => sub {
-    start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); my $b = building(p(1), 'unit_infantry_control'); Engine::run(2); $w{selected} = [$b];
+    start(['french', 1], ['english', 0]); Engine::click(p(1), 'free'); my $b = building(p(1), 'unit_infantry_control'); Engine::run(2); $w{selected} = [$b];
     p(1)->{res}{food} = 10; Engine::click(p(1), 'order1', 1); Engine::run(1); is(Lua::len(Lua::get(Engine::seat(1), S('reserved'))), 5, 'fünf vorgemerkt');
     Engine::click(p(1), 'drop2'); is(Lua::len(Lua::get(Engine::seat(1), S('reserved'))), 4, 'eine gestrichen');
-    p(1)->{res}{food} = 130; Engine::run(3); is(scalar @{ $b->{q} }, 2, 'bezahlt, was geht');
+    p(1)->{res}{food} = 170; Engine::run(3); is(scalar @{ $b->{q} }, 2, 'bezahlt, was geht');
+},
+prefer => sub {
+    start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); my $b = building(p(1), 'unit_infantry_control'); my $r = Engine::entity(p(1), 'building_unit_ranged_control_eng', p(1)->{x} + 30, p(1)->{z}); p(1)->{up}{feudal_age} = 1; Lua::set(Engine::seat(1), S('age'), 2);
+    Engine::run(2); $_ = 0 for values %{ p(1)->{res} }; $w{selected} = [$b]; Engine::click(p(1), 'order1'); $w{selected} = [$r]; Engine::click(p(1), 'order1'); Engine::run(1);
+    my $top = sub { Engine::field(Engine::seat(1), 'reserved', 1, 'line') }; is($top->(), 'spearman', 'Reihenfolge der Bestellung'); is(${ shown('res1_up') }, 0, 'oben gibt es nichts vorzuziehen'); is(${ shown('res2_up') }, 1, 'die zweite schon');
+    Engine::click(p(1), 'prefer2'); is($top->(), 'archer', 'vorgezogen'); is(Lua::len(Lua::get(Engine::seat(1), S('reserved'))), 2, 'nichts verloren');
+},
+tiers => sub {
+    start(['english', 1], ['french', 1]); Engine::click(p(1), 'free'); Engine::run(1); my $best = sub { my ($u) = Lua::call($Lua::G{EOR_Variant}, Engine::seat($_[0]), S($_[1])); ref $u ? P(Lua::get($u, S('bp'))) : 'nil' }; sub P { Engine::P($_[0]) }
+    is($best->(1, 'man_at_arms'), 'unit_manatarms_1_eng', 'Sergent ab I'); is($best->(1, 'archer'), 'nil', 'Bogen erst ab II'); is($best->(2, 'ordonnance'), 'nil', 'noch kein Chevalier');
+    Lua::set(Engine::seat($_), S('age'), 2) for 1, 2; is($best->(1, 'archer'), 'unit_archer_2_eng', 'Bogen in II'); is($best->(2, 'ordonnance'), 'unit_knight_2_fre', 'Chevalier in II');
+    p(1)->{up}{upgrade_unit_archer_3_eng} = 1; is($best->(1, 'archer'), 'unit_archer_3_eng', 'Forschung macht Yeoman daraus'); is($best->(1, 'yeoman'), 'nil', 'nicht doppelt in der Leiste');
+},
+guide => sub {
+    start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(1); is(${ shown('guide_show') }, 1, 'Aufbau sichtbar'); my $done = sub { shown('t_guide') =~ /:\d+ (\d+) (\d+)/; "$1/$2" };
+    is($done->(), '0/11', 'nichts erledigt'); Engine::click(p(1), 'more_wood', 1); Engine::run(1); is($done->(), '1/11', 'Holz erledigt'); Engine::click(p(1), 'less_wood', 1); Engine::run(1); is($done->(), '1/11', 'bleibt abgehakt');
+    building(p(1), 'house_control', 30); Engine::run(2); is($done->(), '2/11', 'ein Haus'); Engine::click(p(1), 'guide_close'); is(${ shown('guide_show') }, 0, 'geschlossen');
 },
 reinforce => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); my $b = building(p(1), 'unit_infantry_control'); Engine::run(2); rich(p(1)); $w{selected} = [$b];
@@ -124,6 +140,10 @@ rivals => sub {
     ok($s->{locked}, 'vor dem ersten Angriff gebremst'); Engine::run(60); ok(abs($s->{x} - p(2)->{x}) < 60, 'kehrt heim'); is(f(2, 'age'), 1, 'kein früher Aufstieg');
     Engine::squad(p(2), 'unit_villager_1_fre', p(2)->{x}, 0) for 1 .. 12; my ($tc) = Engine::entities_of(p(2)); push @{ $tc->{q} }, { bp => 'unit_villager_1_fre', left => 99 }; Engine::run(2); is(scalar @{ $tc->{q} }, 0, 'Grenze der Arbeiter');
     $w{time} = 479; $_->{next} = 479 for @{ $w{rules} }; Engine::run(70); is(f(2, 'age'), 2, 'Aufstieg nach 8 Minuten'); $w{time} = 905; $_->{next} = 905 for @{ $w{rules} }; Engine::run(3); ok(p(2)->{unlocked}, 'nach 15 Minuten frei');
+},
+housing => sub {
+    start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::squad(p(1), 'unit_villager_1_eng', 0, 0) for 1 .. 2; Engine::run(2); ok(shown('msg1') =~ /:\d+$/ && shown('msg1') ne shown('t_mod'), 'knapper Wohnraum gemeldet'); my $near = shown('msg1');
+    Engine::squad(p(1), 'unit_villager_1_eng', 0, 0) for 1 .. 4; Engine::run(2); ok(shown('msg1') ne $near, 'voller Wohnraum gemeldet');
 },
 idle => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(55); is(${ shown('msg1_show') }, 0, 'noch still'); Engine::run(8); ok(${ shown('msg1_show') }, 'nach einer Minute gemeldet');
@@ -192,6 +212,8 @@ unless (@ARGV) {
     # Nicht in der Konstantenliste der Doku, aber in ihren Funktionstexten oder in veröffentlichten Mods
     my %seen = map { $_ => 1 } qw(RT_Food RT_Wood RT_Gold RT_Stone ITEM_REMOVED ITEM_LOCKED ITEM_UNLOCKED ITEM_DEFAULT R_ALLY R_ENEMY WR_ELIMINATION GD_Easy GD_Normal GD_Hard GD_Expert);
     for my $n (sort keys %Lua::READ) { next unless %{ $Lua::READ{$n} }; next if $Lua::WRITTEN{$n} || $lua{$n} || $seen{$n} || $Engine::extra{$n} || $Engine::api->{$n} || $Engine::const->{$n}; $fail++; print "FEHLER  unbekannter Name $n in ", join(', ', sort keys %{ $Lua::READ{$n} }), "\n" }
+    # Jeder Textschlüssel im Quelltext braucht einen Eintrag, zusammengesetzte prüft das Protokoll
+    $fail++, print "FEHLER  Text fehlt: $_\n" for keys %Engine::missing;
     my @unused = grep { $Engine::api->{$_} && !$Engine::called{$_} } keys %Lua::READ; print "Nie aufgerufen: @unused\n" if @unused && $whole;
     printf "%d Funktionen aus der Doku aufgerufen\n", scalar keys %Engine::called;
 }

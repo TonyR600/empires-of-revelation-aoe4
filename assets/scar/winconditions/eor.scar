@@ -20,6 +20,7 @@ import("eor/eor_score.scar")
 import("eor/eor_rivals.scar")
 import("eor/eor_flock.scar")
 import("eor/eor_campaign.scar")
+import("eor/eor_guide.scar")
 import("eor/eor_ui.scar")
 
 -- Namen lassen sich laut Doku nur beim Laden der Skripte ersetzen.

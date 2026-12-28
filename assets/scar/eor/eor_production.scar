@@ -37,7 +37,7 @@ end
 -- Bezahlt und reiht ein. Ob AoE4 beim Einreihen selbst abbucht, steht nicht in
 -- der Doku. Beim ersten Mal wird deshalb nachgesehen (EOR_CheckCharge).
 function EOR_Queue(p, b, unit)
-	local cost = EOR_LINES[unit.line].cost
+	local cost = EOR_Cost(p, unit)
 	if EOR.charge_self then
 		EOR_Pay(p, cost)
 	end
@@ -151,6 +151,14 @@ EOR_COMMANDS.continuous = function(p, ids, line)
 	end
 end
 
+-- Zieht eine Vormerkung an die Spitze, sie wird dann als Nächstes bezahlt.
+EOR_COMMANDS.prefer = function(p, index)
+	index = tonumber(index)
+	if index ~= nil and p.reserved[index] ~= nil then
+		table.insert(p.reserved, 1, table.remove(p.reserved, index))
+	end
+end
+
 function EOR_StopContinuous(p, id, line)
 	for i, c in ipairs(p.continuous) do
 		if c.building == id and c.line == line then
@@ -184,7 +192,7 @@ function EOR_PayReserved(p)
 			table.remove(p.reserved, 1)
 		else
 			local used, cap = EOR_Housing(p)
-			if not EOR_Has(p, EOR_LINES[r.line].cost) or used + EOR_QueuedUnits(p) >= cap then
+			if not EOR_Has(p, EOR_Cost(p, unit)) or used + EOR_QueuedUnits(p) >= cap then
 				return
 			end
 			if not EOR_Queue(p, b, unit) then
@@ -215,7 +223,7 @@ function EOR_RunContinuous(p)
 		local used, cap = EOR_Housing(p)
 		-- Höchstens eine weitere Einheit im Voraus, bei vollem Wohnraum keine.
 		if unit ~= nil and b.done and Entity_GetProductionQueueSize(b.entity) < 2
-			and used + EOR_QueuedUnits(p) < cap and EOR_Has(p, EOR_LINES[c.line].cost) then
+			and used + EOR_QueuedUnits(p) < cap and EOR_Has(p, EOR_Cost(p, unit)) then
 			EOR_Queue(p, b, unit)
 			return
 		end

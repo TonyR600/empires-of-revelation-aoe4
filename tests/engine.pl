@@ -66,8 +66,9 @@ sub fire { my ($e, %f) = @_; my $c = Lua::table(); Lua::set($c, S($_), $f{$_}) f
 sub reset_ {
     my (@seats) = @_;   # [Volk, Mensch?, Stufe]
     %w = (time => 0, entities => [], squads => [], players => [], rules => [], events => {}, const => {}, egroups => {}, sgroups => {}, cost => {}, ui => {}, over => 0, freequeue => 0);
+    our %missing;
     @log = (); Lua::setup();
-    $Lua::G{print} = sub { push @log, P(Lua::call($Lua::G{tostring}, $_[0])); return };
+    $Lua::G{print} = sub { push @log, P(Lua::call($Lua::G{tostring}, $_[0])); $missing{$1} = 1 if $log[-1] =~ /Text fehlt: (\S+)/; return };
     my $n = 0;
     for my $s (@seats) {
         my $a = 6.283 * $n / @seats;

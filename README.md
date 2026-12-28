@@ -11,10 +11,11 @@ Der Spielmodus **läuft im Spiel**, geprüft gegen den Computer am 28.12.2026. W
 | `assets/scar/winconditions/eor.scar` | Einstieg |
 | `assets/scar/eor/` | Regeln, Produktion, Arbeiter, Diplomatie, Punkte, Gegner, Oberfläche und die ruhende Kampagne |
 | `assets/locdb/` | Texte auf Deutsch und Englisch |
-| `tools/generate.pl` | erzeugt Werte, Einsätze und Texte aus `sim/src` und `game/i18n` des Hauptprojekts |
+| `tools/generate.pl` | erzeugt Baupläne, Einsätze und Texte aus `sim/src` und `game/i18n` des Hauptprojekts |
 | `tools/install.ps1` | kopiert alles in dein Editor-Projekt |
 | `tools/check_blueprints.pl` | prüft unsere Bauplannamen gegen das installierte Spiel |
 | `tests/run.pl` | prüft die Skripte ohne Spiel |
+| `tests/probe.scar` | Prüfpartie, die sich im Spiel selbst spielt |
 
 Dateien von AoE4 liegen nicht hier.
 
@@ -76,14 +77,16 @@ Erst nach einem erfolgreichen Test und nur durch dich, denn es braucht dein Kont
 
 | Geprüft | Ergebnis |
 | --- | --- |
-| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 474 Prüfungen bestanden |
+| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 507 Prüfungen bestanden |
 | Funktionsnamen, Zahl und Art der Werte gegen die installierte Doku | keine Abweichung außer den begründeten Ausnahmen in `tests/engine.pl` |
-| 233 Bauplannamen gegen das installierte Spiel | alle vorhanden |
+| 234 Bauplannamen gegen das installierte Spiel | alle vorhanden |
 | Installationsskript am echten Projekt des Editors | läuft, ein zweiter Lauf ändert nichts |
 | Bau im Editor, 28.12.2026 | 18 Dateien, kein Fehler |
-| Texte im gebauten Mod | 174 je Sprache, Deutsch und Englisch |
+| Texte im gebauten Mod | 178 je Sprache, Deutsch und Englisch, im Bau vom 28.12. noch 174 |
 
 ### Im Spiel, 28.12.2026
+
+**Gilt für Stand `2800d8f`.** Seitdem gelten die Werte von AoE4, neu sind Aufbauhilfe, Vorziehen und die Meldungen zum Wohnraum. Dieser Stand ist noch nicht gebaut und lief noch nicht im Spiel.
 
 England gegen einen Computergegner „Mittel“ (Frankreich), Karte Atacama-Wüste, kurze Partien bis etwa sechs Minuten.
 
@@ -108,7 +111,11 @@ Was sich dabei über AoE4 gezeigt hat:
 - **Vorkommen:** `Misc_FindDepositsOfTypeCloseToPosition` leert seine Ergebnisgruppe nicht und liefert auch Schafe und Symbole der Minikarte.
 - **Einreihen:** kostet den Preis selbst. Der Mod erkennt das und zahlt nicht doppelt.
 
-## Werte erneuern und prüfen
+## Im Spiel prüfen
+
+`install.ps1 … -Probe` legt die Prüfpartie mit ins Projekt. Danach bauen und ein Gefecht mit England, Frankreich, HRR und Byzanz starten. Sie bildet in jedem Zeitalter jede Truppe aus, erforscht alle Stufen und prüft Aufstieg, Nachschub, Kampfpunkte, Bündnis und Sieg. Das Ergebnis steht in `warnings.log`, Zeilen mit `[EoR] PRUEF`. **Danach ohne `-Probe` neu einspielen und bauen**, sonst spielt der Mod weiter sich selbst.
+
+## Namen erneuern und prüfen
 
 In Git Bash, in diesem Ordner:
 

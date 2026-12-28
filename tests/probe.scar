@@ -1,0 +1,289 @@
+-- Prüfpartie im echten Spiel: spielt mit vier Reichen von selbst durch alle
+-- Zeitalter und schreibt "[EoR] PRUEF ..." ins Protokoll. Gehört nie in den
+-- fertigen Mod, siehe README, Abschnitt "Im Spiel prüfen".
+
+EOR_PROBE = {step = 0, wait = 0, age = 1, ok = 0, bad = 0, pending = {}, speed = 3}
+
+function EOR_P(good, text)
+	EOR_PROBE[good and "ok" or "bad"] = EOR_PROBE[good and "ok" or "bad"] + 1
+	EOR_Log("PRUEF " .. (good and "gut    " or "FEHLER ") .. text)
+end
+
+function EOR_P_Name(p)
+	return p.index .. "/" .. tostring(p.realm)
+end
+
+function EOR_P_Rich(p)
+	for _, res in ipairs(EOR_RES) do
+		Player_SetResource(p.id, EOR_ResType(res), 40000)
+		p.seen[res] = 40000
+	end
+end
+
+-- Gebäude im Kreis um das Dorfzentrum
+function EOR_P_Place(p, key, slot)
+	local home = Player_GetStartingPosition(p.id)
+	local angle = slot * 0.42
+	local far = slot < 8 and 34 or 52
+	return EOR_Build(p, key, home.x + far * math.cos(angle) + 96, 96 - (home.z + far * math.sin(angle)))
+end
+
+function EOR_P_Each(f)
+	for _, p in ipairs(EOR.players) do
+		if p.realm ~= nil and p.alive then
+			f(p)
+		end
+	end
+end
+
+function EOR_P_Queued(b, bp)
+	for i = 0, Entity_GetProductionQueueSize(b.entity) - 1 do
+		if BP_GetName(Entity_GetProductionQueueItem(b.entity, i)) == bp then
+			return true
+		end
+	end
+	return false
+end
+
+function EOR_P_Count(p, bp)
+	local n = 0
+	for _, s in ipairs(p.squads) do
+		if s.bp == bp then
+			n = n + 1
+		end
+	end
+	return n
+end
+
+EOR_P_STEPS = {}
+local function step(wait, f)
+	table.insert(EOR_P_STEPS, {wait = wait, f = f})
+end
+
+step(1, function()
+	EOR_COMMANDS.start(EOR_Host(), "free")
+	Game_SetSimRate(8 * EOR_PROBE.speed)
+	for _, p in ipairs(EOR.players) do
+		p.scripted = true
+		if not p.human then
+			AI_Enable(p.id, false)
+		end
+	end
+	EOR_P_Each(function(p)
+		EOR_P_Rich(p)
+		for i = 1, 9 do
+			EOR_P_Place(p, "house", 7 + i)
+		end
+		EOR_P_Place(p, "barracks", 0)
+	end)
+end)
+
+for age = 1, 4 do
+	step(2, function()
+		EOR_P_Each(function(p)
+			EOR_P(p.age == age, EOR_P_Name(p) .. " Zeitalter " .. p.age .. " statt " .. age)
+			EOR_P_Rich(p)
+			if age == 2 then
+				EOR_P_Place(p, "archery_range", 2)
+				EOR_P_Place(p, "stable", 4)
+			elseif age == 3 then
+				EOR_P_Place(p, "siege_workshop", 6)
+			end
+		end)
+	end)
+	-- Eine Einheit je Linie bestellen: der Mensch über die Leiste, die anderen direkt.
+	step(2, function()
+		EOR_PROBE.pending = {}
+		EOR_P_Each(function(p)
+			for _, b in ipairs(p.buildings) do
+				for _, line in ipairs(b.done and EOR_TRAINS[b.key] or {}) do
+					local unit = EOR_Variant(p, line)
+					if unit ~= nil then
+						local cost = EOR_Cost(p, unit)
+						EOR_Log("PRUEF Preis " .. unit.bp .. " " .. math.floor(cost.food or 0) .. "/" .. math.floor(cost.wood or 0) .. "/" .. math.floor(cost.gold or 0))
+						table.insert(EOR_PROBE.pending, {p = p, unit = unit, b = b, had = EOR_P_Count(p, unit.bp)})
+						if p.human then
+							EOR_COMMANDS.order(p, tostring(b.id), line, "1", "")
+						else
+							EOR_Try("PRUEF " .. unit.bp, Entity_QueueProductionItemByPBG, b.entity, PITEM_Spawn, BP_GetSquadBlueprint(unit.bp))
+						end
+					end
+				end
+			end
+		end)
+	end)
+	step(150, function()
+		EOR_P_Each(function(p)
+			local n = 0
+			for _, r in ipairs(p.reserved) do n = n + 1 end
+			EOR_P(n == 0, EOR_P_Name(p) .. " Vormerkungen offen: " .. n)
+		end)
+		for _, r in ipairs(EOR_PROBE.pending) do
+			r.queued = Entity_IsValid(r.b.id) and EOR_P_Queued(r.b, r.unit.bp) or EOR_P_Count(r.p, r.unit.bp) > r.had
+			if not r.queued then
+				EOR_P(false, EOR_P_Name(r.p) .. " nicht eingereiht: " .. r.unit.bp)
+			end
+		end
+	end)
+	step(1, function()
+		for _, r in ipairs(EOR_PROBE.pending) do
+			if r.queued then
+				EOR_P(EOR_P_Count(r.p, r.unit.bp) > r.had, EOR_P_Name(r.p) .. " ausgebildet: " .. r.unit.bp)
+			end
+		end
+		-- Stufen dieses Zeitalters erforschen
+		EOR_PROBE.pending = {}
+		EOR_P_Each(function(p)
+			for _, unit in ipairs(EOR_UNITS[p.realm]) do
+				if unit.upgrade ~= nil and unit.stage == age then
+					for _, b in ipairs(p.buildings) do
+						if b.done and EOR_CanTrain(b, unit.line) then
+							table.insert(EOR_PROBE.pending, {p = p, unit = unit})
+							EOR_Try("PRUEF " .. unit.upgrade, Entity_QueueProductionItemByPBG, b.entity, PITEM_Upgrade, BP_GetUpgradeBlueprint(unit.upgrade))
+							break
+						end
+					end
+				end
+			end
+		end)
+		EOR_PROBE.wait = #EOR_PROBE.pending > 0 and 150 or 1
+	end)
+	step(1, function()
+		for _, r in ipairs(EOR_PROBE.pending) do
+			local now = EOR_Variant(r.p, r.unit.line)
+			EOR_P(now == r.unit, EOR_P_Name(r.p) .. " erforscht: " .. r.unit.upgrade .. ", Leiste zeigt " .. (now and now.bp or "nichts"))
+		end
+		if age < 4 then
+			EOR_P_Each(function(p)
+				p.age_reserved = false
+				EOR_P_Rich(p)
+				EOR_COMMANDS.age(p)
+			end)
+			EOR_PROBE.wait = 64
+		end
+	end)
+end
+
+-- Nachschub: rückt die neue Einheit zum gemerkten Ort aus?
+step(45, function()
+	local p = EOR_Host()
+	local home = Player_GetStartingPosition(p.id)
+	EOR_PROBE.spot = {x = math.floor(home.x * 0.6), z = math.floor(home.z * 0.6)}
+	for _, b in ipairs(p.buildings) do
+		if b.key == "barracks" then
+			EOR_COMMANDS.order(p, tostring(b.id), "spearman", "1", EOR_PROBE.spot.x .. "," .. EOR_PROBE.spot.z)
+			break
+		end
+	end
+end)
+step(1, function()
+	local best = 9999
+	for _, s in ipairs(EOR_Host().squads) do
+		if s.unit ~= nil and s.unit.line == "spearman" then
+			best = math.min(best, EOR_Distance(Squad_GetPosition(s.squad), EOR_PROBE.spot))
+		end
+	end
+	EOR_P(best < 12, "Nachschub steht " .. math.floor(best) .. " m vom Ziel")
+end)
+
+-- Kampf: Reiterei des Menschen fällt beim nächsten Reich ein.
+step(70, function()
+	local p, foe = EOR_Host(), EOR_Rival()
+	EOR_PROBE.before = {kills = p.score.kills, razed = p.score.razed}
+	local home = Player_GetStartingPosition(foe.id)
+	local group = EOR_Deploy(p, p.realm == "fre" and "ordonnance" or "knight", 12, Util_ScarPos(home.x * 0.8, home.z * 0.8))
+	Cmd_AttackMove(group, home)
+end)
+step(60, function()
+	local p, foe = EOR_Host(), EOR_Rival()
+	EOR_P(p.score.kills > EOR_PROBE.before.kills, "Punkte für besiegte Einheiten: " .. (p.score.kills - EOR_PROBE.before.kills))
+	local home = Player_GetStartingPosition(foe.id)
+	local rams = EOR_Deploy(p, "horseman", 20, Util_ScarPos(home.x * 0.8, home.z * 0.8))
+	for _, b in ipairs(foe.buildings) do
+		if b.key == "house" then
+			local target = EGroup_CreateUnique("eg_eor_target")
+			EGroup_Add(target, b.entity)
+			Entity_SetHealth(b.entity, 0.05)
+			Cmd_Attack(rams, target)
+			break
+		end
+	end
+end)
+step(6, function()
+	local p = EOR_Host()
+	EOR_P(p.score.razed > EOR_PROBE.before.razed, "Punkte für zerstörte Gebäude: " .. (p.score.razed - EOR_PROBE.before.razed))
+	-- Bündnis: nimmt an, weil ein drittes Reich vorn liegt
+	if #EOR.players >= 4 then
+		EOR_PROBE.ally = nil
+		for _, o in ipairs(EOR.players) do
+			if o ~= p and o ~= EOR_Rival() and o.alive then
+				if EOR_PROBE.ally == nil then
+					EOR_PROBE.ally = o
+				else
+					o.score.gathered = o.score.gathered + 9000000
+				end
+			end
+		end
+		EOR_COMMANDS.pact(p, tostring(EOR_PROBE.ally.index))
+	end
+end)
+step(32, function()
+	local p, a = EOR_Host(), EOR_PROBE.ally
+	if a ~= nil then
+		EOR_P(p.allies[a.index] == true and Player_ObserveRelationship(p.id, a.id) == R_ALLY, "Bündnis mit Platz " .. a.index)
+		EOR_COMMANDS.pact(p, tostring(a.index))
+	end
+end)
+step(4, function()
+	local p, a = EOR_Host(), EOR_PROBE.ally
+	if a ~= nil then
+		EOR_P(not p.allies[a.index] and Player_ObserveRelationship(p.id, a.id) == R_ENEMY, "Kündigung nach 30 Sekunden")
+	end
+	-- Sieg: Der Gegner verliert sein letztes Dorfzentrum.
+	for _, b in ipairs(EOR_Rival().buildings) do
+		if b.key == "town_center" then
+			Entity_Kill(b.entity)
+		end
+	end
+end)
+step(4, function()
+	local alive = #EOR_AliveSeats()
+	EOR_P(not EOR_Rival().alive, "ohne Dorfzentrum ausgeschieden, übrig: " .. alive)
+	EOR_P(EOR.errors == 0, "Skriptfehler: " .. EOR.errors)
+	EOR_Log("PRUEF Ergebnis: " .. EOR_PROBE.ok .. " gut, " .. EOR_PROBE.bad .. " Fehler")
+	Game_SetSimRate(8)
+	for _, p in ipairs(EOR.players) do
+		if p ~= EOR_Host() then
+			for _, b in ipairs(p.buildings) do
+				if b.key == "town_center" and Entity_IsValid(b.id) then
+					Entity_Kill(b.entity)
+				end
+			end
+		end
+	end
+end)
+
+function EOR_P_Tick()
+	if not EOR.ready then
+		return
+	end
+	EOR_PROBE.wait = EOR_PROBE.wait - 1
+	if EOR_PROBE.wait > 0 then
+		return
+	end
+	EOR_PROBE.step = EOR_PROBE.step + 1
+	local s = EOR_P_STEPS[EOR_PROBE.step]
+	if s == nil or EOR.over then
+		Rule_RemoveMe()
+		return
+	end
+	EOR_PROBE.wait = s.wait
+	EOR_Log("PRUEF Schritt " .. EOR_PROBE.step .. " von " .. #EOR_P_STEPS)
+	EOR_Try("PRUEF Schritt " .. EOR_PROBE.step, s.f)
+end
+
+EOR_P_Begin = EOR_Begin
+function EOR_Begin()
+	EOR_P_Begin()
+	Rule_AddInterval(EOR_P_Tick, 1)
+end

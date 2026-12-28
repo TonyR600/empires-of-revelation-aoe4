@@ -50,11 +50,10 @@ msg_allied;%1TEXT% und %2TEXT% sind verbündet;%1TEXT% and %2TEXT% are allied
 msg_unallied;%1TEXT% und %2TEXT% sind Feinde;%1TEXT% and %2TEXT% are enemies
 msg_worker_none;Kein freies Vorkommen in der Nähe;No free source nearby
 msg_brood;Nachwuchs in der Herde;New animal in the herd
-msg_no_realm;Dieses Volk gibt es in Empires of Revelation nicht. Es spielt mit seinen AoE4-Werten.;Empires of Revelation has no such realm. It keeps its AoE4 values.
-msg_check_ok;Selbsttest: alle %1TEXT% Kosten stimmen;Self-test: all %1TEXT% costs match
-msg_check_bad;Selbsttest: %1TEXT% von %2TEXT% Kosten weichen ab;Self-test: %1TEXT% of %2TEXT% costs differ
+msg_no_realm;Dieses Volk gibt es in Empires of Revelation nicht. Arbeiter und Truppen steuerst du wie in AoE4.;Empires of Revelation has no such realm. Control workers and troops as in AoE4.
+msg_check_bad;Selbsttest: %1TEXT% von %2TEXT% Bauplänen fehlen;Self-test: %1TEXT% of %2TEXT% blueprints are missing
 msg_mission_seats;Die Kampagne braucht genau einen Menschen und einen Computergegner.;The campaign needs exactly one human and one computer opponent.
-msg_mission_realm;Der Einsatz ist für ein anderes Volk gedacht. Werte und Namen folgen deinem Volk.;This mission was made for another realm. Values and names follow yours.
+msg_mission_realm;Der Einsatz ist für ein anderes Volk gedacht. Die Namen folgen deinem Volk.;This mission was made for another realm. Names follow yours.
 msg_mission_place;%1TEXT% Gebäude fanden auf dieser Karte keinen Platz;%1TEXT% buildings found no room on this map
 goal_village_near;Wachdorf am nahen Aufstieg räumen;Clear the guard village at the near ascent
 goal_village_far;Wachdorf am fernen Aufstieg räumen;Clear the guard village at the far ascent
@@ -62,3 +61,18 @@ intro;Vorspann;Prologue
 close;Schließen;Close
 next;Weiter;Next
 opponent;Gegner: %1TEXT%;Opponent: %1TEXT%
+guide;Empfohlener Aufbau · %1TEXT% von %2TEXT%;Build Order Guide · %1TEXT% of %2TEXT%
+guide_1;Dorfzentrum wählen, Dauerproduktion ∞ für Dorfbewohner einschalten;Select the Town Center and turn on ∞ for Villagers
+guide_2;4 Arbeiter auf Nahrung;4 workers on food
+guide_3;2 bauen ein Holzfällerlager am Waldrand;Have 2 build a Lumber Camp by the woods
+guide_4;Ein Haus bauen;Build a House
+guide_5;3 Arbeiter auf Holz;3 workers on wood
+guide_6;2 Arbeiter auf Gold;2 workers on gold
+guide_7;2 Felder anlegen;Place 2 Farms
+guide_8;Zweites Haus vor dem 20. Dorfbewohner;Second House before the 20th Villager
+guide_9;Kaserne bauen, 200 Gold für den Aufstieg behalten;Build a Barracks, keep 200 gold for the age-up
+guide_10;Ab 300 Nahrung den Aufstieg vormerken;Reserve the age-up from 300 food
+guide_11;Ringwall erreichen, weiter Dorfbewohner ausbilden;Reach the second age, keep training Villagers
+msg_near;Wohnraum wird knapp, baue ein Haus;Housing is running low, build a House
+msg_full;Kein Wohnraum frei, baue ein Haus;No housing left, build a House
+msg_max;Höchste Bevölkerung erreicht;Population limit reached

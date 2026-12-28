@@ -1,4 +1,5 @@
--- Namen, Werte, Start, Zeitalter und Sieg.
+-- Namen, Start, Zeitalter und Sieg. Kosten, Zeiten, Lebenspunkte und Kampfwerte
+-- bleiben die von AoE4, denn sie sind dort aufeinander abgestimmt.
 
 EOR_AGES = {"dark_age", "feudal_age", "castle_age", "imperial_age"}
 EOR_RPS_LINES = {villager = true, spearman = true, archer = true, horseman = true, ram = true, trebuchet = true}
@@ -64,92 +65,9 @@ end
 
 -- -------------------------------------------------------------------- Kosten
 
-function EOR_ApplyCost(p, bp, now, target)
-	for _, res in ipairs(EOR_RES) do
-		local change = (target[res] or 0) - (now[res] or 0)
-		if change ~= 0 then
-			Modify_EntityCost(p.id, bp, EOR_ResType(res), change, MUT_Addition)
-		end
-	end
-end
-
-function EOR_ApplyStage(p, unit)
-	local stages = EOR_STAGES[unit.line]
-	local stage = stages and stages[unit.stage]
-	if unit.upgrade == nil or stage == nil then
-		return
-	end
-	local upgrade = BP_GetUpgradeBlueprint(unit.upgrade)
-	local now = Player_GetUpgradeBPCost(p.id, upgrade)
-	for _, res in ipairs(EOR_RES) do
-		local change = (stage[res] or 0) - (now[res] or 0)
-		if change ~= 0 then
-			Modify_UpgradeCost(p.id, upgrade, EOR_ResType(res), change, MUT_Addition)
-		end
-	end
-	local seconds = Player_GetUpgradeTimeCost(upgrade)
-	if seconds > 0 then
-		Modify_UpgradeBuildTime(p.id, upgrade, stage.time / seconds)
-	end
-end
-
-function EOR_LineTime(p, line)
-	local realm = EOR_REALMS[p.realm]
-	if line == realm.fast then
-		return realm.fast_time
-	end
-	return EOR_LINES[line].time
-end
-
-function EOR_ApplyUnit(p, unit)
-	local sbp = BP_GetSquadBlueprint(unit.bp)
-	EOR_ApplyCost(p, unit.bp, Player_GetSquadBPCost(p.id, sbp), EOR_LINES[unit.line].cost)
-end
-
-function EOR_ApplyUnitTime(p, unit)
-	local seconds = BP_GetEntityBPBuildTime(BP_GetEntityBlueprint(unit.bp))
-	if seconds > 0 then
-		Modify_EntityBuildTime(p.id, unit.bp, EOR_LineTime(p, unit.line) / seconds)
-	end
-end
-
-function EOR_ApplyBuilding(p, building)
-	local bp = EOR_BuildPlan(building.bp, p.realm)
-	local ebp = BP_GetEntityBlueprint(bp)
-	EOR_ApplyCost(p, bp, Player_GetEntityBPCost(p.id, ebp), building.cost)
-	local seconds = BP_GetEntityBPBuildTime(ebp)
-	if seconds > 0 then
-		Modify_EntityBuildTime(p.id, bp, building.time / seconds)
-	end
-end
-
-function EOR_ApplyRealm(p)
-	if p.realm == nil then
-		EOR_Say(p.index, EOR_Text("ui.msg_no_realm"))
-		return
-	end
-	for _, unit in ipairs(EOR_UNITS[p.realm]) do
-		EOR_Try("Kosten " .. unit.bp, EOR_ApplyUnit, p, unit)
-		EOR_Try("Zeit " .. unit.bp, EOR_ApplyUnitTime, p, unit)
-		EOR_Try("Stufe " .. unit.bp, EOR_ApplyStage, p, unit)
-	end
-	for _, building in ipairs(EOR_BUILDINGS) do
-		EOR_Try("Gebäude " .. building.bp, EOR_ApplyBuilding, p, building)
-	end
-	local villager = "unit_villager_1_" .. p.realm
-	for _, res in ipairs(EOR_RES) do
-		local factor = EOR_REALMS[p.realm][res]
-		if factor ~= 1 then
-			EOR_Try("Volksvorteil " .. res, EOR_ApplyGather, p, villager, res, factor)
-		end
-	end
-	EOR_ApplyAccess(p)
-end
-
-function EOR_ApplyGather(p, villager, res, factor)
-	local bonus = Modifier_Create(MAT_EntityType, "resource_entity_harvest_rate_" .. res,
-		MUT_Multiplication, false, factor, BP_GetEntityBlueprint(villager))
-	Modifier_ApplyToPlayer(bonus, p.id, 0)
+-- Preis im Spiel, einschließlich der Rabatte des Volkes.
+function EOR_Cost(p, unit)
+	return Player_GetSquadBPCost(p.id, BP_GetSquadBlueprint(unit.bp))
 end
 
 -- --------------------------------------------------------- Was darf wer bauen
@@ -159,6 +77,10 @@ function EOR_Remove(p, bp)
 end
 
 function EOR_ApplyAccess(p)
+	if p.realm == nil then
+		EOR_Say(p.index, EOR_Text("ui.msg_no_realm"))
+		return
+	end
 	for _, bp in ipairs(EOR_FOREIGN) do
 		EOR_Try("Sperre " .. bp, EOR_Remove, p, bp .. p.realm)
 	end
@@ -166,40 +88,16 @@ function EOR_ApplyAccess(p)
 	for _, bp in ipairs(EOR_LANDMARKS[p.realm]) do
 		EOR_Try("Sperre " .. bp, EOR_Remove, p, bp)
 	end
-	EOR_UpdateAccess(p)
 end
 
--- Unsere Zeitaltergrenzen. Stufen mit Forschung schaltet AoE4 selbst frei.
-function EOR_UpdateAccess(p)
-	if p.realm == nil then
-		return
-	end
-	for _, unit in ipairs(EOR_UNITS[p.realm]) do
-		local line = EOR_LINES[unit.line]
-		local sbp = EOR_Try("Zugang " .. unit.bp, BP_GetSquadBlueprint, unit.bp)
-		if sbp ~= nil then
-			if EOR.rps and not EOR_RPS_LINES[EOR_Role(unit.line)] then
-				Player_SetSquadProductionAvailability(p.id, sbp, ITEM_REMOVED)
-			elseif unit.upgrade == nil then
-				Player_SetSquadProductionAvailability(p.id, sbp, p.age >= line.age and ITEM_UNLOCKED or ITEM_LOCKED)
-			end
-		end
-	end
-	for _, building in ipairs(EOR_BUILDINGS) do
-		local bp = EOR_BuildPlan(building.bp, p.realm)
-		if building.bp ~= "building_town_center_capital_CC" then
-			EOR_Try("Zugang " .. bp, function()
-				Player_SetEntityProductionAvailability(p.id, BP_GetEntityBlueprint(bp),
-					p.age >= building.age and ITEM_UNLOCKED or ITEM_LOCKED)
+-- Schere, Stein, Papier: nur Speer, Bogen, Reiter und Belagerung.
+function EOR_ApplyRps(p)
+	for _, unit in ipairs(EOR_UNITS[p.realm] or {}) do
+		if not EOR_RPS_LINES[EOR_Role(unit.line)] then
+			EOR_Try("Sperre " .. unit.bp, function()
+				Player_SetSquadProductionAvailability(p.id, BP_GetSquadBlueprint(unit.bp), ITEM_REMOVED)
 			end)
 		end
-	end
-	if p.realm == "fre" then
-		-- Ritter gibt es bei uns erst in der Festung.
-		EOR_Try("Sperre Ritter II", function()
-			Player_SetSquadProductionAvailability(p.id, BP_GetSquadBlueprint("unit_knight_2_fre"),
-				(EOR.rps or p.age < 3) and ITEM_REMOVED or ITEM_DEFAULT)
-		end)
 	end
 end
 
@@ -209,53 +107,6 @@ function EOR_Role(line)
 	if line == "landsknecht" then return "spearman" end
 	if line == "varangian" then return "man_at_arms" end
 	return line
-end
-
--- -------------------------------------------------------------- Lebenspunkte
-
--- AoE4 nennt seine Grundwerte nur an der fertigen Figur. Beim ersten Auftritt
--- wird daher gemessen und der Faktor daraus berechnet.
-function EOR_TuneOne(p, id, bp, target, measured)
-	local before = p.tuned[id]
-	if before ~= nil and before.bp == bp then
-		return nil
-	end
-	local applied = before and before.factor or 1
-	if p.base[bp] == nil then
-		p.base[bp] = measured / applied
-	end
-	local factor = target / p.base[bp]
-	p.tuned[id] = {bp = bp, factor = factor}
-	return factor / applied
-end
-
-function EOR_TuneHealth(p)
-	if p.realm == nil then
-		return
-	end
-	for _, s in ipairs(p.squads) do
-		if s.unit ~= nil then
-			local factor = EOR_TuneOne(p, "s" .. s.id, s.bp, s.unit.hp, Squad_GetHealthMax(s.squad))
-			if factor ~= nil and factor ~= 1 then
-				local group = SGroup_CreateIfNotFound("sg_eor_tune")
-				SGroup_Clear(group)
-				SGroup_Add(group, s.squad)
-				Modify_SquadMaxHealth(group, factor, MUT_Multiplication)
-			end
-		end
-	end
-	for _, b in ipairs(p.buildings) do
-		if b.entry ~= nil and b.done then
-			local bp = BP_GetName(Entity_GetBlueprint(b.entity))
-			local factor = EOR_TuneOne(p, "e" .. b.id, bp, b.entry.hp, Entity_GetHealthMax(b.entity))
-			if factor ~= nil and factor ~= 1 then
-				local group = EGroup_CreateIfNotFound("eg_eor_tune")
-				EGroup_Clear(group)
-				EGroup_Add(group, b.entity)
-				Modify_EntityMaxHealth(group, factor, MUT_Multiplication)
-			end
-		end
-	end
 end
 
 -- --------------------------------------------------------------------- Start
@@ -287,21 +138,34 @@ function EOR_StartVillage(p)
 	end
 end
 
--- Beste erforschte Stufe einer Linie. nil: Volk oder Zeitalter hat sie nicht.
+-- Beste Stufe einer Linie, die das Volk jetzt ausbilden kann, sonst nil. Ohne
+-- Forschung gibt AoE4 eine Stufe im Zeitalter mit derselben Nummer frei.
 function EOR_Variant(p, line)
-	if p.realm == nil or EOR_LINES[line] == nil or p.age < EOR_LINES[line].age then
-		return nil
-	end
-	if EOR.rps and not EOR_RPS_LINES[EOR_Role(line)] then
+	if p.realm == nil or EOR.rps and not EOR_RPS_LINES[EOR_Role(line)] then
 		return nil
 	end
 	local best = nil
 	for _, unit in ipairs(EOR_UNITS[p.realm]) do
-		if unit.line == line then
-			if unit.upgrade == nil or Player_HasUpgrade(p.id, BP_GetUpgradeBlueprint(unit.upgrade)) then
-				if best == nil or unit.stage > best.stage then
-					best = unit
-				end
+		if unit.line == line and (best == nil or unit.stage > best.stage) then
+			local open = p.age >= unit.stage
+			if unit.upgrade ~= nil then
+				open = Player_HasUpgrade(p.id, BP_GetUpgradeBlueprint(unit.upgrade))
+			end
+			if open then
+				best = unit
+			end
+		end
+	end
+	return best
+end
+
+-- Für Aufstellungen: notfalls die niedrigste Stufe der Linie oder ihrer Rolle.
+function EOR_AnyVariant(p, line)
+	local best = EOR_Variant(p, line)
+	if best == nil then
+		for _, unit in ipairs(EOR_UNITS[p.realm]) do
+			if EOR_Role(unit.line) == EOR_Role(line) and (best == nil or unit.stage < best.stage) then
+				best = unit
 			end
 		end
 	end
@@ -309,15 +173,7 @@ function EOR_Variant(p, line)
 end
 
 function EOR_Deploy(p, line, count, pos)
-	local unit = EOR_Variant(p, line)
-	if unit == nil then
-		-- Aufstellung einer Mission: niedrigste Stufe der Linie oder ihrer Rolle.
-		for _, u in ipairs(EOR_UNITS[p.realm]) do
-			if EOR_Role(u.line) == EOR_Role(line) and (unit == nil or u.stage < unit.stage) then
-				unit = u
-			end
-		end
-	end
+	local unit = EOR_AnyVariant(p, line)
 	if unit == nil then
 		EOR_Log("Keine Einheit für " .. line)
 		return nil
@@ -381,7 +237,6 @@ function EOR_SetAge(p, age)
 		end
 	end
 	p.age = age
-	EOR_UpdateAccess(p)
 end
 
 -- ---------------------------------------------------------------------- Sieg
@@ -455,40 +310,33 @@ end
 
 -- ----------------------------------------------------------------- Selbsttest
 
--- Vergleicht nach zwei Sekunden die Kosten im Spiel mit unseren Werten.
+-- Fehlt nach einem Update von AoE4 ein Bauplan, hat er keinen Preis mehr.
 function EOR_SelfTest()
 	local checked, wrong = 0, 0
-	local function compare(name, now, target)
+	local function check(bp, find, price, p)
 		checked = checked + 1
+		local cost = EOR_Try("Test " .. bp, function() return price(p.id, find(bp)) end) or {}
+		local sum = 0
 		for _, res in ipairs(EOR_RES) do
-			if math.abs((now[res] or 0) - (target[res] or 0)) > 0.5 then
-				wrong = wrong + 1
-				EOR_Log("Kosten " .. name .. " " .. res .. ": " .. tostring(now[res]) .. " statt " .. tostring(target[res]))
-				return
-			end
+			sum = sum + (cost[res] or 0)
+		end
+		if sum <= 0 then
+			wrong = wrong + 1
+			EOR_Log("Bauplan ohne Preis: " .. bp)
 		end
 	end
 	for _, p in ipairs(EOR.players) do
 		if p.realm ~= nil then
 			for _, unit in ipairs(EOR_UNITS[p.realm]) do
-				local cost = EOR_Try("Test " .. unit.bp, function()
-					return Player_GetSquadBPCost(p.id, BP_GetSquadBlueprint(unit.bp))
-				end)
-				compare(unit.bp, cost or {}, EOR_LINES[unit.line].cost)
+				check(unit.bp, BP_GetSquadBlueprint, Player_GetSquadBPCost, p)
 			end
 			for _, building in ipairs(EOR_BUILDINGS) do
-				local bp = EOR_BuildPlan(building.bp, p.realm)
-				local cost = EOR_Try("Test " .. bp, function()
-					return Player_GetEntityBPCost(p.id, BP_GetEntityBlueprint(bp))
-				end)
-				compare(bp, cost or {}, building.cost)
+				check(EOR_BuildPlan(building.bp, p.realm), BP_GetEntityBlueprint, Player_GetEntityBPCost, p)
 			end
 		end
 	end
-	EOR_Log("Selbsttest: " .. checked .. " Kosten, " .. wrong .. " falsch, " .. EOR.errors .. " Fehler")
-	if wrong == 0 then
-		EOR_Say(nil, EOR_Text("ui.msg_check_ok", checked))
-	else
+	EOR_Log("Selbsttest: " .. checked .. " Baupläne, " .. wrong .. " fehlen, " .. EOR.errors .. " Fehler")
+	if wrong > 0 then
 		EOR_Say(nil, EOR_Text("ui.msg_check_bad", wrong, checked))
 	end
 	EOR.selftest = {checked = checked, wrong = wrong}

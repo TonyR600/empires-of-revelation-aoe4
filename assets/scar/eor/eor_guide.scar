@@ -1,0 +1,57 @@
+-- Empfohlener Aufbau bis zum zweiten Zeitalter. Nur Anzeige beim eigenen Spieler.
+-- Erledigtes bleibt abgehakt, auch wenn später Arbeiter abgezogen werden.
+
+-- Jeder Schritt prüft sich selbst: p ist der Platz, n zählt fertige und begonnene Gebäude.
+EOR_GUIDE = {
+	function(p)
+		for _, c in ipairs(p.continuous) do
+			if c.line == "villager" then
+				return true
+			end
+		end
+		return false
+	end,
+	function(p) return EOR_WorkerCount(p, "food") >= 4 end,
+	function(_, n) return n("lumber_camp") >= 1 end,
+	function(_, n) return n("house") >= 1 end,
+	function(p) return EOR_WorkerCount(p, "wood") >= 3 end,
+	function(p) return EOR_WorkerCount(p, "gold") >= 2 end,
+	function(_, n) return n("farm") >= 2 end,
+	function(_, n) return n("house") >= 2 end,
+	function(_, n) return n("barracks") + n("archery_range") + n("stable") >= 1 end,
+	function(p) return p.age >= 2 or p.aging ~= nil or p.age_reserved == true end,
+	function(p) return p.age >= 2 end,
+}
+
+function EOR_X_Guide()
+	local x = "<StackPanel " .. EOR_X_Show("guide_show") .. ">" .. EOR_X_Row(nil, {"*", "28"}, {
+		EOR_X_Head("t_guide"), EOR_X_Button("guide_close", EOR_X_Sign("×"))})
+	for i = 1, EOR_SLOTS.guide do
+		x = x .. '<TextBlock Text="{Binding [guide' .. i .. ']}" FontSize="13" TextWrapping="Wrap" Margin="0,1" Foreground="{Binding [guide' .. i .. '_color]}"/>'
+	end
+	return x .. "</StackPanel>"
+end
+
+-- Zeigt den letzten erledigten Schritt und die beiden nächsten.
+function EOR_UI_Guide(c, p)
+	local guide = EOR_UI.guide
+	local count, first = 0, nil
+	for i, check in ipairs(EOR_GUIDE) do
+		if not guide.done[i] and EOR.mode ~= "wait" and p.realm ~= nil and p.alive then
+			guide.done[i] = check(p, function(key) return EOR_CountBuildings(p, key) end)
+		end
+		if guide.done[i] then
+			count = count + 1
+		else
+			first = first or i
+		end
+	end
+	c.t_guide = EOR_Text("ui.guide", count, #EOR_GUIDE)
+	c.guide_show = first ~= nil and p.age < 2 and p.realm ~= nil and EOR.mission == nil and not guide.closed
+	local start = math.max(1, math.min((first or 1) - 1, #EOR_GUIDE - EOR_SLOTS.guide + 1))
+	for i = 1, EOR_SLOTS.guide do
+		local step = start + i - 1
+		c["guide" .. i] = EOR_Text("ui.guide_" .. step)
+		c["guide" .. i .. "_color"] = guide.done[step] and "#FF8FBF7A" or step == first and EOR_GOLD or EOR_DIM
+	end
+end

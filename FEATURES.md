@@ -4,10 +4,13 @@ Stand 28.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/
 
 Der Spielmodus läuft im Spiel. Selbst ausprobiert sind dort Start, Arbeiter, Produktion, der erste Aufstieg, Speichern und Aufgeben, alles andere nur in einer nachgebauten Umgebung (siehe [Prüfstand](README.md#prüfstand)).
 
+**Grundsatz:** Regeln, Bedienung und Namen kommen von Empires of Revelation. Kosten, Zeiten, Lebenspunkte und Kampfwerte bleiben die von AoE4, weil sie dort aufeinander abgestimmt sind.
+
 - **geht**: im Mod umgesetzt
 - **bringt AoE4 mit**: das Spiel hat es selbst, der Mod ändert nichts daran
 - **teilweise**: umgesetzt mit den genannten Abstrichen
 - **offen**: möglich, aber nicht gebaut
+- **AoE4 gilt**: möglich, aber absichtlich nicht übernommen
 - **geht nicht**: mit offiziellen Mod-Wegen nicht machbar
 
 ## Regeln und Werte
@@ -15,24 +18,22 @@ Der Spielmodus läuft im Spiel. Selbst ausprobiert sind dort Start, Arbeiter, Pr
 | Funktion | Urteil | Wie oder warum |
 | --- | --- | --- |
 | Gleiche Namen auf Deutsch und Englisch | teilweise | Einheiten, Gebäude, Zeitalter, Einsätze und alle eigenen Texte. Namen hängen in AoE4 am Bauplan. Wo zwei unserer Linien denselben Bauplan teilen, gilt für alle Stufen der Name der Volkstruppe, zum Beispiel Yeoman beim englischen Schützen ab III. |
-| Vier Völker | teilweise | England, Frankreich, HRR und Byzanz bekommen unsere Werte. Andere Völker laufen mit, behalten aber ihre eigenen. |
+| Vier Völker | geht | England, Frankreich, HRR und Byzanz haben unsere Namen und die volle Leiste. Andere Völker laufen mit, aber ohne Arbeiter- und Produktionsknöpfe. |
 | Startvorrat, sechs Dorfbewohner, keine Späher | geht | |
-| Kosten und Ausbildungszeiten | geht | Ein Selbsttest vergleicht sie zwei Sekunden nach Beginn im laufenden Spiel und schreibt Abweichungen ins Protokoll. |
-| Lebenspunkte | geht | Der Mod misst den Grundwert der ersten Figur und rechnet auf unseren Wert um. |
-| Angriff, Rüstung, Tempo, Reichweite, Boni | offen | Es gelten die Werte von AoE4. Skripte können sie nur mit Faktoren ändern, und den Grundwert fand ich in der Doku nicht abfragbar. Sauber ginge es mit einem Tuning Pack. |
+| Kosten, Zeiten, Lebenspunkte, Angriff, Rüstung, Boni | AoE4 gilt | Das Schere-Stein-Papier der Truppen ist dort ausbalanciert. Unsere Zahlen dazwischen würden es stören. |
 | Vier Zeitalter mit unseren Kosten, Aufstieg im Dorfzentrum | geht | Ein eigener Knopf ersetzt die Wahrzeichen. Fehlt noch Vorrat, wird der Aufstieg vorgemerkt. |
-| Stufen erforschen | teilweise | Unsere Kosten und Zeiten. AoE4 kennt nicht jede Stufe: Bogenschütze und Knappe beginnen in II, englische Speerträger auch. Ramme und Katapult haben nur eine Stufe. |
-| Armbrust ab Ringwall | offen | AoE4 hat keinen Bauplan dafür, sie kommt ab Festung. |
-| Volksvorteile | teilweise | Sammeltempo und schnelle Truppe ja, weitere Eigenheiten nein. |
+| Stufen erforschen | AoE4 gilt | Forschung, Kosten und Zeitalter wie in AoE4, die Stufen tragen unsere Namen. |
+| Armbrust ab Ringwall | AoE4 gilt | Kommt wie dort ab Festung. Dafür gibt es den Sergent in England ab Zeitalter I und den Chevalier in Frankreich ab II. |
+| Volksvorteile | AoE4 gilt | Jedes Volk hat dort schon eigene Stärken. |
 | Volkstruppen (Yeoman, Chevalier, Landsknecht, Waräger) | teilweise | Vorhanden, werden aber in den Gebäuden von AoE4 ausgebildet, nicht in der Burg. |
-| Schmiede, Universität, Burgforschung | teilweise | Zugang nach unseren Zeitaltern, der Inhalt ist der von AoE4. Die vier Lehren fehlen. |
+| Schmiede, Universität, Burgforschung, vier Lehren | AoE4 gilt | Inhalt und Zeitpunkt sind die von AoE4. Unsere vier Lehren würden das Gleichgewicht verschieben und fallen weg. |
 | Sieg über das letzte fertige Dorfzentrum, genau ein Sieger | geht | Auch bei gleichzeitigem Fall. Baustellen retten nicht. |
 | Offene Karte, höchstens 200 Bevölkerung | geht | |
 | Schere-Stein-Papier-Modus | geht | Knopf im Startfenster, dann gibt es nur Speer, Bogen, Reiter und Belagerung. |
 | Hühnerhof und Hennen | teilweise | Schafe übernehmen die Rolle: zwei zum Start, Nachwuchs bis vier. Das Tempo ist geschätzt. |
 | Rehe, Beeren, Felder | bringt AoE4 mit | |
 | Fallen (Hufschlinge, Trittgeflecht) | geht nicht | Im installierten Spiel gibt es keinen Bauplan für Fallen. |
-| Mauer, Tor, Turm, Palisade | geht | Mit unseren Kosten und Lebenspunkten. |
+| Mauer, Tor, Turm, Palisade | bringt AoE4 mit | |
 | Tarnwald | bringt AoE4 mit | |
 
 ## Produktion und Arbeiter
@@ -43,7 +44,7 @@ Der Spielmodus läuft im Spiel. Selbst ausprobiert sind dort Start, Arbeiter, Pr
 | Vormerken bei fehlendem Vorrat oder Wohnraum | geht | |
 | Nachschub zur Auswahl | geht | Truppen wählen, Ziel merken, bestellen. |
 | Fünf auf einmal mit Umschalt | geht | |
-| Produktionsliste | teilweise | Zeigt Vormerkungen mit ×. Ziehen, Umordnen, Vorziehen und die drei Ansichten fehlen. |
+| Produktionsliste | teilweise | Zeigt vier Vormerkungen, × streicht, ↑ zieht eine an die Spitze. Ziehen mit der Maus und die drei Ansichten fehlen. |
 | Arbeiter mit einem Klick verteilen | geht | + und − je Rohstoff. Erst Untätige, dann Leute vom stärksten Rohstoff. Schafe und Wild lässt der Knopf aus, die schickst du von Hand. |
 | Arbeiter suchen sich selbst Folgearbeit | bringt AoE4 mit | Nach den Regeln von AoE4, nicht nach unseren. |
 
@@ -55,7 +56,7 @@ Der Spielmodus läuft im Spiel. Selbst ausprobiert sind dort Start, Arbeiter, Pr
 | Angriffsmeldung | bringt AoE4 mit | |
 | Gruppen, Angriffsmarsch, Streife, Stellung halten, Aufstellungen, Befehlskette, Übersichtskarte, Besatzung, Reparatur | bringt AoE4 mit | |
 | Bewachen einer eigenen Einheit | offen | Kein fertiger Befehl in der Doku. Ein Skript müsste ständig nachsteuern. |
-| Empfohlener Aufbau als Liste | offen | Die Oberfläche könnte ihn zeigen. |
+| Empfohlener Aufbau als Liste | geht | Elf Schritte bis zum Ringwall unten in der Leiste. Sie haken sich selbst ab, × schließt die Liste. |
 | Konternetz, Technologiebaum, Feldhandbuch | offen | Im Prinzip als weitere Fenster möglich, das wäre viel Arbeit. |
 | Eigene Tasten, Optionen und Ton | geht nicht | Es gelten die Einstellungen von AoE4. Ich fand keine Funktion, mit der ein Mod Tasten anlegen kann. |
 | Eigene Mauszeiger | offen | Nicht untersucht. |

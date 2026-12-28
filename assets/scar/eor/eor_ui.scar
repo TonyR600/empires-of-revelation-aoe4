@@ -4,8 +4,9 @@
 -- Die Knopfnamen sind fest, weil XAML nur vorhandene Felder binden kann:
 -- XAML "{Binding [prod1]}" liest das Feld prod1 aus EOR_UI_Context.
 
-EOR_UI = {name = "EOR_Panel", bar = "EOR_Bar", open = true, page = 0, spot = nil, commands = nil}
-EOR_SLOTS = {production = 6, reserved = 4, seats = 8, messages = 4, goals = 3, missions = 6}
+EOR_UI = {name = "EOR_Panel", bar = "EOR_Bar", open = true, page = 0, spot = nil, commands = nil,
+	guide = {done = {}, closed = false}}
+EOR_SLOTS = {production = 6, reserved = 4, seats = 8, messages = 4, goals = 3, missions = 6, guide = 3}
 
 -- Die Kampagne ruht: Erst zählt der Spielmodus. true zeigt Vorspann und Einsätze
 -- wieder im Startfenster.
@@ -99,8 +100,10 @@ function EOR_X_Panel()
 	})
 	x = x .. "<Grid " .. EOR_X_Show("res1_show") .. ">" .. EOR_X_Head("t_reserved") .. "</Grid>"
 	for i = 1, EOR_SLOTS.reserved do
-		x = x .. EOR_X_Row("res" .. i .. "_show", {"*", "28"}, {
-			EOR_X_Text("res" .. i, 13, EOR_CREAM), EOR_X_Button("drop" .. i, EOR_X_Sign("×"))})
+		x = x .. EOR_X_Row("res" .. i .. "_show", {"*", "28", "28"}, {
+			EOR_X_Text("res" .. i, 13, EOR_CREAM),
+			"<Grid " .. EOR_X_Show("res" .. i .. "_up") .. ">" .. EOR_X_Button("prefer" .. i, EOR_X_Sign("↑")) .. "</Grid>",
+			EOR_X_Button("drop" .. i, EOR_X_Sign("×"))})
 	end
 
 	x = x .. EOR_X_Head("t_points")
@@ -117,7 +120,7 @@ function EOR_X_Panel()
 				"<Grid " .. EOR_X_Show("pact" .. i .. "_can") .. ">" .. EOR_X_Button("pact" .. i, EOR_X_Text("pact" .. i .. "_do", 12, EOR_CREAM)) .. "</Grid>"})
 			.. EOR_X_Text("pact" .. i .. "_state", 11, EOR_DIM) .. "</StackPanel></Grid>"
 	end
-	return x .. "</StackPanel>"
+	return x .. "</StackPanel>" .. EOR_X_Guide()
 end
 
 function EOR_X_Start()
@@ -232,6 +235,7 @@ function EOR_DefineClicks()
 	EOR_Click("pause", function() EOR_Send("pause") end)
 	EOR_Click("free", function() EOR_Send("start", "free") end)
 	EOR_Click("rps", function() EOR_Send("start", "rps") end)
+	EOR_Click("guide_close", function() EOR_UI.guide.closed = true end)
 	EOR_Click("intro", function()
 		EOR_UI.page = EOR_UI.page % 7 + 1
 	end)
@@ -265,6 +269,7 @@ function EOR_DefineClicks()
 	end
 	for i = 1, EOR_SLOTS.reserved do
 		EOR_Click("drop" .. i, function() EOR_Send("unreserve", i) end)
+		EOR_Click("prefer" .. i, function() EOR_Send("prefer", i) end)
 	end
 	for i = 1, EOR_SLOTS.seats do
 		EOR_Click("pact" .. i, function() EOR_Send("pact", i) end)
@@ -295,7 +300,7 @@ function EOR_UI_Context()
 	local c = {command = EOR_UI.commands}
 	local p = EOR_LocalSeat() or EOR_Host()
 	for _, key in ipairs({"workers", "production", "reserved", "diplomacy", "free", "rps", "campaign", "intro", "close", "next",
-		"mod", "goal", "food", "wood", "gold", "stone"}) do
+		"mod", "goal", "food", "wood", "gold", "stone", "guide"}) do
 		c["t_" .. key] = EOR_Text("ui." .. key)
 	end
 	c.t_points = EOR_Text(EOR.over and "ui.final_score" or "ui.points")
@@ -325,6 +330,7 @@ function EOR_UI_Context()
 	end
 	EOR_UI_Production(c, p)
 	EOR_UI_Seats(c, p)
+	EOR_UI_Guide(c, p)
 	return c
 end
 
@@ -394,6 +400,7 @@ function EOR_UI_Production(c, p)
 		local r = p.reserved[i]
 		local unit = r and EOR_Variant(p, r.line)
 		c["res" .. i .. "_show"] = unit ~= nil
+		c["res" .. i .. "_up"] = unit ~= nil and i > 1
 		c["res" .. i] = unit and EOR_Text(unit.name) or ""
 	end
 end

@@ -123,43 +123,57 @@
 132,,,,ui.msg_unallied,,%1TEXT% und %2TEXT% sind Feinde
 133,,,,ui.msg_worker_none,,Kein freies Vorkommen in der Nähe
 134,,,,ui.msg_brood,,Nachwuchs in der Herde
-135,,,,ui.msg_no_realm,,Dieses Volk gibt es in Empires of Revelation nicht. Es spielt mit seinen AoE4-Werten.
-136,,,,ui.msg_check_ok,,Selbsttest: alle %1TEXT% Kosten stimmen
-137,,,,ui.msg_check_bad,,Selbsttest: %1TEXT% von %2TEXT% Kosten weichen ab
-138,,,,ui.msg_mission_seats,,Die Kampagne braucht genau einen Menschen und einen Computergegner.
-139,,,,ui.msg_mission_realm,,Der Einsatz ist für ein anderes Volk gedacht. Werte und Namen folgen deinem Volk.
-140,,,,ui.msg_mission_place,,%1TEXT% Gebäude fanden auf dieser Karte keinen Platz
-141,,,,ui.goal_village_near,,Wachdorf am nahen Aufstieg räumen
-142,,,,ui.goal_village_far,,Wachdorf am fernen Aufstieg räumen
-143,,,,ui.intro,,Vorspann
-144,,,,ui.close,,Schließen
-145,,,,ui.next,,Weiter
-146,,,,ui.opponent,,Gegner: %1TEXT%
-147,,,,mission.1,,Wie weit noch?
-148,,,,officer.1,,Richard I. Löwenherz
-149,,,,mission.2,,Der Markt auf der Treppe
-150,,,,officer.2,,Eduard III.
-151,,,,mission.3,,Der Wald hinter den Häusern
-152,,,,officer.3,,Philipp II. August
-153,,,,mission.4,,Die schmale Kehre
-154,,,,officer.4,,Ludwig IX.
-155,,,,mission.5,,Die zwei Aufstiege
-156,,,,officer.5,,Otto I.
-157,,,,mission.6,,Das andere Ende der Straße
-158,,,,officer.6,,Friedrich I. Barbarossa
-159,,,,intro.1,,"Seit einem Jahr verschwinden Orte. Es geschieht immer in einer Neumondnacht. Am Abend steht ein Dorf noch da. Am Morgen ist es fort, mit allen, die darin waren."
-160,,,,intro.2,,"An seiner Stelle taucht ein Ort aus alter Zeit auf, mit seinen Menschen und oft mit ihrem König. Für sie ist nur eine Nacht vergangen. Beim nächsten Neumond verschwindet der Ort wieder, mit allen darin. Nur wer dann nicht zu Hause ist, bleibt zurück."
-161,,,,intro.3,,"Dieses Land hat in tausend Jahren oft den Herrscher gewechselt. Engländer, Franzosen, Kaiser des Reichs und Kaiser von Byzanz haben hier regiert. Wer zurückkommt, hält das Land für seines. So kämpfen sogar Engländer gegen einen englischen König."
-162,,,,intro.4,,"Ich bin Venn, Vermesser. Ich habe Karten aus allen Jahrhunderten verglichen. Ein Höhenrücken sieht auf jeder gleich aus: der Grat. Er ist nie verschwunden. Was beim Neumond auf dem Grat steht, bleibt."
-163,,,,intro.5,,"Auf dem Grat steht eine Treppe, die ins Leere führt. Sie gehörte zu einer Stadt neben dem Grat. Die Stadt ist verschwunden. Nur die Treppe stand auf dem Grat und ist geblieben. Neben ihr ist Platz für eine neue Stadt."
-164,,,,intro.6,,"Eda ist Zimmerin in unserem Tal. Sie hat den Türpfosten ihres Hauses ausgebaut, darin sind die Größen ihrer Kinder eingeritzt. Unser Tal liegt nicht auf dem Grat, und der Neumond ist nah. „Wie weit noch?“, fragt sie."
-165,,,,intro.7,,"Wir bauen eine Stadt auf dem Grat, mit einem Viertel für jedes der vier Reiche. Wer kommt, soll bleiben dürfen. Ich kenne die Wege. Du führst die Wache. Ihre Soldaten kommen immer aus dem Volk, das gerade zu uns unterwegs ist."
-166,,,,goal.white_line,,Aus dem Tal
-167,,,,goal.stake_arrived,,An der Treppe angekommen
-168,,,,goal.house_inner,,Haus am Innenwald
-169,,,,goal.house_outer,,Haus am Westweg
-170,,,,goal.gate_broken,,Tor am Felsen zerstört
-171,,,,goal.gathering,,Dorfbewohner am geräumten Sammelplatz
-172,,,,goal.center_north,,Dorfzentrum am Nordplatz
-173,,,,goal.center_south,,Dorfzentrum am Südplatz
-174,,,,goal.destroy_enemy_town,,Letztes gegnerisches Dorfzentrum zerstören
+135,,,,ui.msg_no_realm,,Dieses Volk gibt es in Empires of Revelation nicht. Arbeiter und Truppen steuerst du wie in AoE4.
+136,,,,ui.msg_check_bad,,Selbsttest: %1TEXT% von %2TEXT% Bauplänen fehlen
+137,,,,ui.msg_mission_seats,,Die Kampagne braucht genau einen Menschen und einen Computergegner.
+138,,,,ui.msg_mission_realm,,Der Einsatz ist für ein anderes Volk gedacht. Die Namen folgen deinem Volk.
+139,,,,ui.msg_mission_place,,%1TEXT% Gebäude fanden auf dieser Karte keinen Platz
+140,,,,ui.goal_village_near,,Wachdorf am nahen Aufstieg räumen
+141,,,,ui.goal_village_far,,Wachdorf am fernen Aufstieg räumen
+142,,,,ui.intro,,Vorspann
+143,,,,ui.close,,Schließen
+144,,,,ui.next,,Weiter
+145,,,,ui.opponent,,Gegner: %1TEXT%
+146,,,,ui.guide,,Empfohlener Aufbau · %1TEXT% von %2TEXT%
+147,,,,ui.guide_1,,"Dorfzentrum wählen, Dauerproduktion ∞ für Dorfbewohner einschalten"
+148,,,,ui.guide_2,,4 Arbeiter auf Nahrung
+149,,,,ui.guide_3,,2 bauen ein Holzfällerlager am Waldrand
+150,,,,ui.guide_4,,Ein Haus bauen
+151,,,,ui.guide_5,,3 Arbeiter auf Holz
+152,,,,ui.guide_6,,2 Arbeiter auf Gold
+153,,,,ui.guide_7,,2 Felder anlegen
+154,,,,ui.guide_8,,Zweites Haus vor dem 20. Dorfbewohner
+155,,,,ui.guide_9,,"Kaserne bauen, 200 Gold für den Aufstieg behalten"
+156,,,,ui.guide_10,,Ab 300 Nahrung den Aufstieg vormerken
+157,,,,ui.guide_11,,"Ringwall erreichen, weiter Dorfbewohner ausbilden"
+158,,,,ui.msg_near,,"Wohnraum wird knapp, baue ein Haus"
+159,,,,ui.msg_full,,"Kein Wohnraum frei, baue ein Haus"
+160,,,,ui.msg_max,,Höchste Bevölkerung erreicht
+161,,,,mission.1,,Wie weit noch?
+162,,,,officer.1,,Richard I. Löwenherz
+163,,,,mission.2,,Der Markt auf der Treppe
+164,,,,officer.2,,Eduard III.
+165,,,,mission.3,,Der Wald hinter den Häusern
+166,,,,officer.3,,Philipp II. August
+167,,,,mission.4,,Die schmale Kehre
+168,,,,officer.4,,Ludwig IX.
+169,,,,mission.5,,Die zwei Aufstiege
+170,,,,officer.5,,Otto I.
+171,,,,mission.6,,Das andere Ende der Straße
+172,,,,officer.6,,Friedrich I. Barbarossa
+173,,,,intro.1,,"Seit einem Jahr verschwinden Orte. Es geschieht immer in einer Neumondnacht. Am Abend steht ein Dorf noch da. Am Morgen ist es fort, mit allen, die darin waren."
+174,,,,intro.2,,"An seiner Stelle taucht ein Ort aus alter Zeit auf, mit seinen Menschen und oft mit ihrem König. Für sie ist nur eine Nacht vergangen. Beim nächsten Neumond verschwindet der Ort wieder, mit allen darin. Nur wer dann nicht zu Hause ist, bleibt zurück."
+175,,,,intro.3,,"Dieses Land hat in tausend Jahren oft den Herrscher gewechselt. Engländer, Franzosen, Kaiser des Reichs und Kaiser von Byzanz haben hier regiert. Wer zurückkommt, hält das Land für seines. So kämpfen sogar Engländer gegen einen englischen König."
+176,,,,intro.4,,"Ich bin Venn, Vermesser. Ich habe Karten aus allen Jahrhunderten verglichen. Ein Höhenrücken sieht auf jeder gleich aus: der Grat. Er ist nie verschwunden. Was beim Neumond auf dem Grat steht, bleibt."
+177,,,,intro.5,,"Auf dem Grat steht eine Treppe, die ins Leere führt. Sie gehörte zu einer Stadt neben dem Grat. Die Stadt ist verschwunden. Nur die Treppe stand auf dem Grat und ist geblieben. Neben ihr ist Platz für eine neue Stadt."
+178,,,,intro.6,,"Eda ist Zimmerin in unserem Tal. Sie hat den Türpfosten ihres Hauses ausgebaut, darin sind die Größen ihrer Kinder eingeritzt. Unser Tal liegt nicht auf dem Grat, und der Neumond ist nah. „Wie weit noch?“, fragt sie."
+179,,,,intro.7,,"Wir bauen eine Stadt auf dem Grat, mit einem Viertel für jedes der vier Reiche. Wer kommt, soll bleiben dürfen. Ich kenne die Wege. Du führst die Wache. Ihre Soldaten kommen immer aus dem Volk, das gerade zu uns unterwegs ist."
+180,,,,goal.white_line,,Aus dem Tal
+181,,,,goal.stake_arrived,,An der Treppe angekommen
+182,,,,goal.house_inner,,Haus am Innenwald
+183,,,,goal.house_outer,,Haus am Westweg
+184,,,,goal.gate_broken,,Tor am Felsen zerstört
+185,,,,goal.gathering,,Dorfbewohner am geräumten Sammelplatz
+186,,,,goal.center_north,,Dorfzentrum am Nordplatz
+187,,,,goal.center_south,,Dorfzentrum am Südplatz
+188,,,,goal.destroy_enemy_town,,Letztes gegnerisches Dorfzentrum zerstören
