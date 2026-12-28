@@ -77,23 +77,41 @@ Erst nach einem erfolgreichen Test und nur durch dich, denn es braucht dein Kont
 
 | Geprüft | Ergebnis |
 | --- | --- |
-| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 507 Prüfungen bestanden |
+| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 512 Prüfungen bestanden |
 | Funktionsnamen, Zahl und Art der Werte gegen die installierte Doku | keine Abweichung außer den begründeten Ausnahmen in `tests/engine.pl` |
 | 234 Bauplannamen gegen das installierte Spiel | alle vorhanden |
 | Installationsskript am echten Projekt des Editors | läuft, ein zweiter Lauf ändert nichts |
-| Bau im Editor, 28.12.2026 | 18 Dateien, kein Fehler |
-| Texte im gebauten Mod | 178 je Sprache, Deutsch und Englisch, im Bau vom 28.12. noch 174 |
+| Bau im Editor, 28.12.2026 | 19 Dateien, kein Fehler |
+| Texte im gebauten Mod | 178 je Sprache, Deutsch und Englisch |
 
 ### Im Spiel, 28.12.2026
 
-**Gilt für Stand `2800d8f`.** Seitdem gelten die Werte von AoE4, neu sind Aufbauhilfe, Vorziehen und die Meldungen zum Wohnraum. Dieser Stand ist noch nicht gebaut und lief noch nicht im Spiel.
+**Prüfpartie im jetzigen Stand:** England, Frankreich, HRR und Byzanz, von selbst gespielt bis Zeitalter IV ([so geht sie](#im-spiel-prüfen)). 187 Punkte gut, 0 Skriptfehler, drei Abweichungen. Zwei davon waren Fehler im Mod, sind behoben und in einer zweiten Partie bestätigt (7 gut, 0 Fehler).
 
-England gegen einen Computergegner „Mittel“ (Frankreich), Karte Atacama-Wüste, kurze Partien bis etwa sechs Minuten.
+| Geprüft | Ergebnis |
+| --- | --- |
+| Truppen | alle 107 Bestellungen quer durch vier Zeitalter und vier Völker werden ausgebildet, zu den Preisen von AoE4 |
+| Stufen | 43 von 44 Forschungen schalten die Leiste um. Landsknecht IV war nach 150 Sekunden noch nicht fertig, wohl weil drei Forschungen in derselben Kaserne warten. Nicht nachgemessen |
+| Aufstieg | alle vier Reiche erreichen alle vier Zeitalter |
+| Nachschub | die neue Einheit rückt zum gemerkten Ort aus |
+| Punkte für den Kampf | **war kaputt:** besiegte Einheiten zählten nie. Behoben |
+| Sieg | **war kaputt:** Ruinen zählten weiter als Dorfzentrum, besiegte Reiche schieden nicht aus. Behoben, der Letzte gewinnt |
+| Diplomatie | Bündnis und Kündigung nach 30 Sekunden |
+
+**Von Hand im jetzigen Stand:** England gegen einen Computergegner, etwa fünf Minuten, kein Skriptfehler.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Wohnraum | **war kaputt:** jedes Reich begann mit Platz für 200, Häuser brachten nichts. Behoben: Start mit 10, Meldung bei 8, Halt bei 10, nach dem ersten Haus 20 |
+| Dauerproduktion | wartet bei vollen Häusern und läuft danach von selbst weiter |
+| Vormerken | was nicht bezahlbar ist, wartet. Der Knopf ↑ erscheint ab der zweiten Bestellung, gedrückt wurde er nicht |
+| Aufbauhilfe | zählt erledigte Schritte mit |
+
+**Von Hand in Stand `2800d8f`:** England gegen einen Computergegner „Mittel“ (Frankreich), Karte Atacama-Wüste, kurze Partien bis etwa sechs Minuten.
 
 | Geprüft | Ergebnis |
 | --- | --- |
 | Start | beide Spielarten wählbar, ohne Wahl beginnt das freie Spiel nach einer Minute |
-| Kosten | der Selbsttest findet bei 78 Werten keine Abweichung |
 | Arbeiter verteilen | + für alle vier Rohstoffe, − für Nahrung, Holz und Stein |
 | Bestellen | Preis wird genau einmal abgezogen |
 | Dauerproduktion | bildet Dorfbewohner nacheinander aus |
@@ -101,7 +119,7 @@ England gegen einen Computergegner „Mittel“ (Frankreich), Karte Atacama-Wüs
 | Speichern und Laden | Zeitalter, Vorräte, Punkte und Leiste bleiben. Einmal standen danach drei von vier Beerensammlern still |
 | Aufgeben | die Partie endet, der Gegner gewinnt |
 
-**Noch nicht im Spiel geprüft:** Netzpartie, Kampf und Punkte dafür, Sieg über das Dorfzentrum, Zeitalter III und IV, Diplomatie, Nachschub, die drei anderen Völker, Truppen aus Kaserne, Schießstand und Stall.
+**Noch nicht im Spiel geprüft:** Netzpartie, eine lange Partie gegen die Computergegner.
 
 Was sich dabei über AoE4 gezeigt hat:
 
@@ -109,11 +127,15 @@ Was sich dabei über AoE4 gezeigt hat:
 - **Rechte obere Ecke:** Knöpfe eines Mods bekamen dort keine Maus, links schon.
 - **Plätze:** AoE4 vergibt sie zufällig, der Computer kann Spieler 1 sein.
 - **Vorkommen:** `Misc_FindDepositsOfTypeCloseToPosition` leert seine Ergebnisgruppe nicht und liefert auch Schafe und Symbole der Minikarte.
+- **Ruinen:** Zerstörte Gebäude bleiben minutenlang im Bestand des Spielers. Erst `Entity_IsAlive` trennt sie von stehenden.
+- **Besiegte Einheiten:** `GE_SquadKilled` nennt weder Angreifer noch Besitzer, `GE_EntityKilled` schon.
+- **Plätze ohne Team:** Lässt die Lobby das Team offen („?“), bildet AoE4 selbst Teams. Wer jeden gegen jeden will, vergibt verschiedene Teams.
+- **Bevölkerung:** `Player_SetMaxPopulation` hebt sofort die aktuelle Grenze, Häuser sind danach wirkungslos.
 - **Einreihen:** kostet den Preis selbst. Der Mod erkennt das und zahlt nicht doppelt.
 
 ## Im Spiel prüfen
 
-`install.ps1 … -Probe` legt die Prüfpartie mit ins Projekt. Danach bauen und ein Gefecht mit England, Frankreich, HRR und Byzanz starten. Sie bildet in jedem Zeitalter jede Truppe aus, erforscht alle Stufen und prüft Aufstieg, Nachschub, Kampfpunkte, Bündnis und Sieg. Das Ergebnis steht in `warnings.log`, Zeilen mit `[EoR] PRUEF`. **Danach ohne `-Probe` neu einspielen und bauen**, sonst spielt der Mod weiter sich selbst.
+`install.ps1 … -Probe` legt die Prüfpartie mit ins Projekt. Danach bauen und ein Gefecht mit England, Frankreich, HRR und Byzanz starten. Sie bildet in jedem Zeitalter jede Truppe aus, erforscht alle Stufen und prüft Aufstieg, Nachschub, Kampfpunkte, Bündnis und Sieg. Mit `-Probe -Fight` laufen nur Nachschub, Kampf, Bündnis und Sieg. Das Spiel muss mit der Startoption `-dev` laufen, sonst schreibt es kein Protokoll. Das Ergebnis steht unter `LogFiles\AoE4_…\scarlog….txt`, Zeilen mit `[EoR] PRUEF`. **Danach ohne `-Probe` neu einspielen und bauen**, sonst spielt der Mod weiter sich selbst.
 
 ## Namen erneuern und prüfen
 

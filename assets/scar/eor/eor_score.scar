@@ -54,8 +54,9 @@ function EOR_ScoreTick(p)
 	end
 end
 
--- Die Doku nennt die Felder der Ereignisse nicht. Belegt aus einem
--- veröffentlichten Mod ist victimOwner, für den Angreifer gibt es Ersatzwege.
+-- Die Doku nennt die Felder der Ereignisse nicht. Im Spiel gemessen hat
+-- GE_EntityKilled: victim, victimOwner, victimSquad, killer, killerOwner,
+-- numRemainingEntities. GE_SquadKilled nennt keine Besitzer.
 function EOR_SeatOf(value)
 	for _, p in ipairs(EOR.players) do
 		if p.id == value then
@@ -73,20 +74,19 @@ function EOR_Killer(context)
 	return seat
 end
 
+-- Gebäude und Einheiten. Ein Trupp zählt erst, wenn sein letztes Mitglied fällt.
 function EOR_OnEntityKilled(context)
 	local victim = context.victim
-	if victim == nil or EOR.over or not Entity_IsBuilding(victim) then
+	if victim == nil or EOR.over then
 		return
 	end
 	local killer, owner = EOR_Killer(context), EOR_SeatOf(context.victimOwner)
-	if killer ~= nil and owner ~= nil and killer ~= owner then
-		killer.score.razed = killer.score.razed + 1
+	if killer == nil or owner == nil or killer == owner then
+		return
 	end
-end
-
-function EOR_OnSquadKilled(context)
-	local killer, owner = EOR_Killer(context), EOR_SeatOf(context.victimOwner)
-	if killer ~= nil and owner ~= nil and killer ~= owner and not EOR.over then
+	if Entity_IsBuilding(victim) then
+		killer.score.razed = killer.score.razed + 1
+	elseif (context.numRemainingEntities or 0) == 0 and not string.find(BP_GetName(Entity_GetBlueprint(victim)), "herdable", 1, true) then
 		killer.score.kills = killer.score.kills + 1
 	end
 end

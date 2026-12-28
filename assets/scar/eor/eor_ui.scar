@@ -108,7 +108,7 @@ function EOR_X_Panel()
 
 	x = x .. EOR_X_Head("t_points")
 	for i = 1, EOR_SLOTS.seats do
-		x = x .. EOR_X_Row("seat" .. i .. "_show", {"*", "80", "50"}, {
+		x = x .. EOR_X_Row("seat" .. i .. "_show", {"*", "92", "50"}, {
 			'<TextBlock Text="{Binding [seat' .. i .. ']}" FontSize="13" Foreground="{Binding [seat' .. i .. '_color]}"/>',
 			EOR_X_Text("seat" .. i .. "_age", 12, EOR_DIM), EOR_X_Text("seat" .. i .. "_points", 13, EOR_GOLD)})
 	end

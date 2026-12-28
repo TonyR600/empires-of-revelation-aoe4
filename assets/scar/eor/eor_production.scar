@@ -304,7 +304,7 @@ end
 function EOR_HousingTick(p)
 	local used, cap = EOR_Housing(p)
 	local state = "ok"
-	if used >= 200 then
+	if used >= Player_GetMaxPopulationCap(p.id, CT_Personnel) then
 		state = "max"
 	elseif used >= cap then
 		state = "full"

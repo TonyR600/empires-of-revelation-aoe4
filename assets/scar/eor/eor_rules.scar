@@ -116,7 +116,6 @@ function EOR_StartVillage(p)
 		Player_SetResource(p.id, EOR_ResType(res), EOR_START.stock[res])
 		p.seen[res] = EOR_START.stock[res]
 	end
-	Player_SetMaxPopulation(p.id, CT_Personnel, 200)
 	if p.realm == nil then
 		return
 	end
@@ -331,7 +330,10 @@ function EOR_SelfTest()
 				check(unit.bp, BP_GetSquadBlueprint, Player_GetSquadBPCost, p)
 			end
 			for _, building in ipairs(EOR_BUILDINGS) do
-				check(EOR_BuildPlan(building.bp, p.realm), BP_GetEntityBlueprint, Player_GetEntityBPCost, p)
+				-- Das Start-Dorfzentrum ist nicht baubar und hat deshalb nie einen Preis.
+				if not string.find(building.bp, "_capital_", 1, true) then
+					check(EOR_BuildPlan(building.bp, p.realm), BP_GetEntityBlueprint, Player_GetEntityBPCost, p)
+				end
 			end
 		end
 	end

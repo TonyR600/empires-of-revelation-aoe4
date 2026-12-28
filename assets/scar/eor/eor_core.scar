@@ -68,6 +68,8 @@ end
 -- Volk der Partie als eng, fre, hre oder byz. Für andere Völker kennt der Mod keine Baupläne.
 function EOR_Realm(player)
 	local name = string.lower(tostring(Player_GetRaceName(player)))
+	-- Abwandlungen wie Jeanne d'Arc (french_ha_01) haben eigene Baupläne.
+	if string.find(name, "_ha", 1, true) then return nil end
 	if string.find(name, "engl", 1, true) then return "eng" end
 	if string.find(name, "french", 1, true) then return "fre" end
 	if name == "hre" or string.find(name, "holy", 1, true) then return "hre" end
@@ -191,6 +193,10 @@ function EOR_Scan(p)
 		return
 	end
 	EGroup_ForEach(Player_GetEntities(p.id), function(_, _, entity)
+		-- Zerstörte Gebäude bleiben noch minutenlang als Ruine im Bestand.
+		if not Entity_IsAlive(entity) then
+			return
+		end
 		local entry = EOR_BUILDING_BY_BP[BP_GetName(Entity_GetBlueprint(entity))]
 		local center = Entity_IsOfType(entity, "town_center")
 		if entry ~= nil or center then
@@ -312,7 +318,6 @@ function EOR_OnInit()
 	end
 	Network_RegisterEvent("EOR_Message")
 	Rule_AddGlobalEvent(EOR_OnEntityKilled, GE_EntityKilled)
-	Rule_AddGlobalEvent(EOR_OnSquadKilled, GE_SquadKilled)
 	Rule_AddOneShot(EOR_Begin, 1)
 end
 
@@ -381,7 +386,6 @@ function EOR_OnGameOver()
 	EOR.over = true
 	Rule_Remove(EOR_ProductionTick)
 	Rule_RemoveGlobalEvent(EOR_OnEntityKilled)
-	Rule_RemoveGlobalEvent(EOR_OnSquadKilled)
 	EOR_UI_Refresh()
 	Rule_Remove(EOR_UI_Refresh)
 end

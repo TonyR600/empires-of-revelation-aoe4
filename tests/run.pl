@@ -43,6 +43,7 @@ start => sub {
 unknown_realm => sub {
     start(['chinese', 1], ['english', 0]); Engine::click(p(1), 'free'); Engine::run(5);
     is(eor('errors'), 0, 'fremdes Volk ohne Fehler'); is(count(p(1), 'villager'), 7, 'fremdes Volk behält Start'); ok(!%{ p(1)->{avail} }, 'fremdes Volk ohne Sperren');
+    start(['french_ha_01', 1], ['english', 0]); Engine::click(p(1), 'free'); Engine::run(5); is(eor('errors'), 0, 'Abwandlung ohne Fehler'); is(f(1, 'realm') // 'nil', 'nil', 'Abwandlung gilt als fremdes Volk');
 },
 ages => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free');
@@ -120,6 +121,7 @@ surrender => sub {
 unfinished_center => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(2);
     my $n = Engine::entity(p(1), 'building_town_center_eng', 0, 0, 0.5); $n->{t} = -1000; $_->{alive} = 0 for grep { $_ != $n } Engine::entities_of(p(1)); Engine::run(2); is($w{winner}[0], p(2), 'Baustelle rettet nicht');
+    start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(2); $_->{ruin} = 1 for Engine::entities_of(p(2)); Engine::run(2); is($w{winner}[0], p(1), 'Ruine zählt nicht als Zentrum');
 },
 diplomacy => sub {
     start(['english', 1], ['french', 1], ['hre', 1]); Engine::click(p(1), 'free'); my $ally = sub { (p(1)->{rel}{2} || { n => '' })->{n} };
@@ -131,7 +133,7 @@ diplomacy => sub {
 score => sub {
     start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(2); my $base = Engine::field($Lua::G{EOR}, 'x') // 0; my $pts = sub { Engine::P(Lua::call($Lua::G{EOR_Points}, Engine::seat(1))) };
     is($pts->(), 0, 'Startbestand zählt nicht'); p(1)->{res}{wood} += 40; Engine::run(1); is($pts->(), 4, 'vierzig Holz'); Engine::squad(p(1), 'unit_spearman_2_eng', 0, 0); Engine::run(1); is($pts->(), 9, 'Einheit');
-    building(p(1), 'house_control'); Engine::run(1); is($pts->(), 19, 'Gebäude'); Engine::fire('GE_SquadKilled', victimOwner => p(2), killer => (Engine::squads_of(p(1)))[0]); is($pts->(), 29, 'Einheit besiegt');
+    building(p(1), 'house_control'); Engine::run(1); is($pts->(), 19, 'Gebäude'); my $kill = sub { my ($bp, @more) = @_; Engine::fire('GE_EntityKilled', @more, victimOwner => p(2), victim => (bless { id => 9, bp => $bp, hp => 1 }, 'Entity'), killer => (Engine::squads_of(p(1)))[0]) }; $kill->('gaia_herdable_sheep'); is($pts->(), 19, 'Schaf zählt nicht'); $kill->('unit_trebuchet_4_cw_fre', numRemainingEntities => 2); is($pts->(), 19, 'Trupp steht noch'); $kill->('unit_spearman_1_fre', numRemainingEntities => 0); is($pts->(), 29, 'Einheit besiegt');
     my ($t) = Engine::entities_of(p(2)); Engine::fire('GE_EntityKilled', victimOwner => p(2), victim => $t, killerOwner => p(1)); is($pts->(), 49, 'Gebäude zerstört');
     Engine::fire('GE_EntityKilled', victimOwner => p(1), victim => $t, killerOwner => p(1)); is($pts->(), 49, 'eigenes zählt nicht');
 },

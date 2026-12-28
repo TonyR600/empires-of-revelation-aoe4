@@ -2,7 +2,8 @@
 -- Zeitalter und schreibt "[EoR] PRUEF ..." ins Protokoll. Gehört nie in den
 -- fertigen Mod, siehe README, Abschnitt "Im Spiel prüfen".
 
-EOR_PROBE = {step = 0, wait = 0, age = 1, ok = 0, bad = 0, pending = {}, speed = 3}
+-- Mit "kampf" im Feld only laufen nur Vorbereitung, Kampf, Bündnis und Sieg.
+EOR_PROBE = {only = nil, step = 0, wait = 0, age = 1, ok = 0, bad = 0, pending = {}, speed = 3}
 
 function EOR_P(good, text)
 	EOR_PROBE[good and "ok" or "bad"] = EOR_PROBE[good and "ok" or "bad"] + 1
@@ -57,11 +58,20 @@ end
 
 EOR_P_STEPS = {}
 local function step(wait, f)
-	table.insert(EOR_P_STEPS, {wait = wait, f = f})
+	table.insert(EOR_P_STEPS, {wait = wait, f = f, long = EOR_P_LONG})
 end
 
 step(1, function()
 	EOR_COMMANDS.start(EOR_Host(), "free")
+	-- Die Lobby steckt Plätze ohne Team manchmal zusammen.
+	for i, a in ipairs(EOR.players) do
+		EOR_Log("PRUEF Platz " .. i .. ": " .. tostring(Player_GetRaceName(a.id)) .. " " .. tostring(a.realm))
+		for j, b in ipairs(EOR.players) do
+			if i < j and a.allies[j] then
+				EOR_SetAllied(a, b, false)
+			end
+		end
+	end
 	Game_SetSimRate(8 * EOR_PROBE.speed)
 	for _, p in ipairs(EOR.players) do
 		p.scripted = true
@@ -77,6 +87,16 @@ step(1, function()
 		EOR_P_Place(p, "barracks", 0)
 	end)
 end)
+
+-- Häuser müssen Platz schaffen: 9 Häuser und das Dorfzentrum.
+EOR_P_LONG = false
+step(1, function()
+	EOR_P_Each(function(p)
+		local _, cap = EOR_Housing(p)
+		EOR_P(cap == 100, EOR_P_Name(p) .. " Wohnraum " .. tostring(cap) .. " statt 100")
+	end)
+end)
+EOR_P_LONG = true
 
 for age = 1, 4 do
 	step(2, function()
@@ -146,7 +166,8 @@ for age = 1, 4 do
 				end
 			end
 		end)
-		EOR_PROBE.wait = #EOR_PROBE.pending > 0 and 150 or 1
+		-- Drei Forschungen laufen in derselben Kaserne nacheinander.
+		EOR_PROBE.wait = #EOR_PROBE.pending > 0 and (age == 4 and 260 or 150) or 1
 	end)
 	step(1, function()
 		for _, r in ipairs(EOR_PROBE.pending) do
@@ -164,6 +185,13 @@ for age = 1, 4 do
 	end)
 end
 
+EOR_P_LONG = false
+
+-- England hat im ersten Zeitalter Waffenknechte statt Speerträger.
+function EOR_P_Foot(p)
+	return EOR_Variant(p, "spearman") and "spearman" or "man_at_arms"
+end
+
 -- Nachschub: rückt die neue Einheit zum gemerkten Ort aus?
 step(45, function()
 	local p = EOR_Host()
@@ -171,7 +199,7 @@ step(45, function()
 	EOR_PROBE.spot = {x = math.floor(home.x * 0.6), z = math.floor(home.z * 0.6)}
 	for _, b in ipairs(p.buildings) do
 		if b.key == "barracks" then
-			EOR_COMMANDS.order(p, tostring(b.id), "spearman", "1", EOR_PROBE.spot.x .. "," .. EOR_PROBE.spot.z)
+			EOR_COMMANDS.order(p, tostring(b.id), EOR_P_Foot(p), "1", EOR_PROBE.spot.x .. "," .. EOR_PROBE.spot.z)
 			break
 		end
 	end
@@ -179,7 +207,7 @@ end)
 step(1, function()
 	local best = 9999
 	for _, s in ipairs(EOR_Host().squads) do
-		if s.unit ~= nil and s.unit.line == "spearman" then
+		if s.unit ~= nil and s.unit.line == EOR_P_Foot(EOR_Host()) then
 			best = math.min(best, EOR_Distance(Squad_GetPosition(s.squad), EOR_PROBE.spot))
 		end
 	end
@@ -191,11 +219,14 @@ step(70, function()
 	local p, foe = EOR_Host(), EOR_Rival()
 	EOR_PROBE.before = {kills = p.score.kills, razed = p.score.razed}
 	local home = Player_GetStartingPosition(foe.id)
+	EOR_PROBE.squads = #foe.squads
+	EOR_Deploy(foe, "villager", 6, Util_ScarPos(home.x * 0.82, home.z * 0.82))
 	local group = EOR_Deploy(p, p.realm == "fre" and "ordonnance" or "knight", 12, Util_ScarPos(home.x * 0.8, home.z * 0.8))
 	Cmd_AttackMove(group, home)
 end)
 step(60, function()
 	local p, foe = EOR_Host(), EOR_Rival()
+	EOR_Log("PRUEF Trupps des Gegners: " .. EOR_PROBE.squads .. " + 6, jetzt " .. #foe.squads)
 	EOR_P(p.score.kills > EOR_PROBE.before.kills, "Punkte für besiegte Einheiten: " .. (p.score.kills - EOR_PROBE.before.kills))
 	local home = Player_GetStartingPosition(foe.id)
 	local rams = EOR_Deploy(p, "horseman", 20, Util_ScarPos(home.x * 0.8, home.z * 0.8))
@@ -240,7 +271,8 @@ step(4, function()
 		EOR_P(not p.allies[a.index] and Player_ObserveRelationship(p.id, a.id) == R_ENEMY, "Kündigung nach 30 Sekunden")
 	end
 	-- Sieg: Der Gegner verliert sein letztes Dorfzentrum.
-	for _, b in ipairs(EOR_Rival().buildings) do
+	EOR_PROBE.foe = EOR_Rival()
+	for _, b in ipairs(EOR_PROBE.foe.buildings) do
 		if b.key == "town_center" then
 			Entity_Kill(b.entity)
 		end
@@ -248,7 +280,12 @@ step(4, function()
 end)
 step(4, function()
 	local alive = #EOR_AliveSeats()
-	EOR_P(not EOR_Rival().alive, "ohne Dorfzentrum ausgeschieden, übrig: " .. alive)
+	EGroup_ForEach(Player_GetEntities(EOR_PROBE.foe.id), function(_, _, e)
+		if Entity_IsOfType(e, "town_center") then
+			EOR_Log("PRUEF Ruine: " .. BP_GetName(Entity_GetBlueprint(e)) .. " lebt " .. tostring(Entity_IsAlive(e)) .. " Leben " .. tostring(Entity_GetHealth(e)))
+		end
+	end)
+	EOR_P(not EOR_PROBE.foe.alive, "ohne Dorfzentrum ausgeschieden, übrig: " .. alive)
 	EOR_P(EOR.errors == 0, "Skriptfehler: " .. EOR.errors)
 	EOR_Log("PRUEF Ergebnis: " .. EOR_PROBE.ok .. " gut, " .. EOR_PROBE.bad .. " Fehler")
 	Game_SetSimRate(8)
@@ -256,6 +293,7 @@ step(4, function()
 		if p ~= EOR_Host() then
 			for _, b in ipairs(p.buildings) do
 				if b.key == "town_center" and Entity_IsValid(b.id) then
+					EOR_Log("PRUEF Zentrum fällt: Platz " .. p.index)
 					Entity_Kill(b.entity)
 				end
 			end
@@ -277,6 +315,9 @@ function EOR_P_Tick()
 		Rule_RemoveMe()
 		return
 	end
+	if EOR_PROBE.only == "kampf" and s.long then
+		return
+	end
 	EOR_PROBE.wait = s.wait
 	EOR_Log("PRUEF Schritt " .. EOR_PROBE.step .. " von " .. #EOR_P_STEPS)
 	EOR_Try("PRUEF Schritt " .. EOR_PROBE.step, s.f)
@@ -285,5 +326,22 @@ end
 EOR_P_Begin = EOR_Begin
 function EOR_Begin()
 	EOR_P_Begin()
+	Rule_AddGlobalEvent(EOR_P_OnEntity, GE_EntityKilled)
+	Rule_AddGlobalEvent(EOR_P_OnSquad, GE_SquadKilled)
 	Rule_AddInterval(EOR_P_Tick, 1)
 end
+
+-- Welche Felder nennt AoE4 bei besiegten Einheiten?
+function EOR_P_Event(name, context)
+	EOR_PROBE[name] = (EOR_PROBE[name] or 0) + 1
+	if EOR_PROBE[name] <= 2 then
+		local text = "PRUEF Ereignis " .. name
+		for key, value in pairs(context) do
+			text = text .. " " .. tostring(key) .. "=" .. tostring(value)
+		end
+		EOR_Log(text)
+	end
+end
+
+function EOR_P_OnEntity(context) EOR_P_Event("GE_EntityKilled", context) end
+function EOR_P_OnSquad(context) EOR_P_Event("GE_SquadKilled", context) end
