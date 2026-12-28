@@ -120,12 +120,10 @@ function Save-Table([string]$Path, $Columns, $Rows) {
     $lines = @($Columns -join ',') + @($Rows | Sort-Object { [int]$_.ID } | ForEach-Object { $row = $_; ($Columns | ForEach-Object { Format-Cell $row.$_ }) -join ',' })
     Save-Text $Path (($lines -join "`r`n") + "`r`n") $marked
 }
-# Beschreibung im Spiel und im Mod-Portal. Ein eigenes Feld für die Version gibt es dort nicht.
+# Beschreibung im Spiel und im Mod-Portal. Das Portal hat kein Feld für die Version.
+# Welche Sprache es anderen zeigt, ist unklar, darum steht überall beides.
 $version = '0.1'
-$about = @{
-    de = "Version $version, Vorabfassung. Spielmodus mit den Regeln von Empires of Revelation: Arbeiter per Klick verteilen, Truppen vormerken oder dauerhaft ausbilden, mitten im Spiel Bündnisse schließen. Verteidige dein letztes Dorfzentrum. Für England, Frankreich, das Heilige Römische Reich und Byzanz. Bisher nur gegen Computergegner getestet."
-    en = "Version $version, early release. A game mode with the rules of Empires of Revelation: assign workers with one click, reserve troops or train them continuously, form alliances mid-game. Defend your last Town Center. For the English, French, Holy Roman Empire and Byzantines. Tested against AI opponents only so far."
-}
+$about = "Version $version, early release. A game mode with the rules of Empires of Revelation: assign workers with one click, reserve troops or train them continuously, form alliances mid-game, defend your last Town Center. For the English, French, Holy Roman Empire and Byzantines. Only tested against AI opponents so far. Source and feedback: https://github.com/TonyR600/empires-of-revelation-aoe4 - DEUTSCH: Spielmodus mit den Regeln von Empires of Revelation. Arbeiter per Klick verteilen, Truppen vormerken oder dauerhaft ausbilden, mitten im Spiel Bündnisse schließen, das letzte Dorfzentrum verteidigen. Bisher nur gegen Computergegner getestet."
 function Read-Table([string]$Path) { if (Test-Path -LiteralPath $Path) { Import-Csv -LiteralPath $Path -Encoding UTF8 } }
 
 $other = if ($main -eq 'de') { 'en' } else { 'de' }
@@ -133,14 +131,14 @@ $ours = @(Read-Table (Join-Path $source "locdb\eor_$main.csv"))
 $taken = @{}; foreach ($row in $ours) { $taken[$row.ID] = $true }
 $target = Join-Path $assets "locdb\${name}_$main.csv"
 $rows = @(Read-Table $target | Where-Object { -not $taken.ContainsKey($_.ID) }) + $ours
-foreach ($row in $rows) { if ($row.Notes -eq 'Mod description.') { $row.Text = $about[$main]; $description = $row.ID } }
+foreach ($row in $rows) { if ($row.Notes -eq 'Mod description.') { $row.Text = $about; $description = $row.ID } }
 Save-Table $target @('ID', 'Pipeline', 'PipelineStage', 'Notes', 'TranslationNotes', 'Tags', 'Text') $rows
 
 $target = Join-Path $assets "locdb\${name}_$other.csv"
 $known = @{}
 foreach ($row in @(Read-Table $target)) { if ($row.TranslatedText) { $known[$row.ID] = $row.TranslatedText } }
 foreach ($row in @(Read-Table (Join-Path $source "locdb\eor_$other.csv"))) { $known[$row.ID] = $row.Text }
-if ($description) { $known[$description] = $about[$other] }
+if ($description) { $known[$description] = $about }
 $rows = foreach ($row in $rows) {
     # Titel und Beispieltexte der Vorlage haben keine Übersetzung.
     $translated = if ($known.ContainsKey($row.ID)) { $known[$row.ID] }

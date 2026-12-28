@@ -1,8 +1,8 @@
 # Was von Empires of Revelation in Age of Empires IV geht
 
-Stand 28.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/empires-of-revelation/blob/main/docs/spielen.md) und die Regeln in `sim/src` des Hauptprojekts. Verglichen habe ich mit der SCAR-Doku, die mit dem Spiel installiert ist (`scardocs`, 2865 Funktionen).
+Stand 28.12.2026. Grundlage sind die Anleitung zur ersten Partie und die Regeln in `sim/src` des Hauptprojekts, das nicht öffentlich ist. Verglichen habe ich mit der SCAR-Doku, die mit dem Spiel installiert ist (`scardocs`, 2865 Funktionen).
 
-Der Spielmodus läuft im Spiel. Dort geprüft sind alle vier Reiche mit allen Truppen bis Zeitalter IV, Aufstieg, Nachschub, Kampfpunkte, Bündnisse, Sieg, Speichern und Aufgeben. Offen sind Netzpartien und lange Partien (siehe [Prüfstand](README.md#prüfstand)).
+Der Spielmodus läuft im Spiel. Dort geprüft sind alle vier Reiche mit allen Truppen bis Zeitalter IV, Aufstieg, Nachschub, Kampfpunkte, Bündnisse, Sieg, Speichern und Aufgeben. Offen sind Netzpartien und lange Partien (siehe [Prüfstand](README.de.md#prüfstand)).
 
 **Grundsatz:** Regeln, Bedienung und Namen kommen von Empires of Revelation. Kosten, Zeiten, Lebenspunkte und Kampfwerte bleiben die von AoE4, weil sie dort aufeinander abgestimmt sind.
 
@@ -86,7 +86,7 @@ Der Spielmodus läuft im Spiel. Dort geprüft sind alle vier Reiche mit allen Tr
 
 ## Kampagne
 
-**Ruht.** Die Einsätze sind gebaut, stehen aber nicht im Startfenster und liefen noch nie im Spiel ([wieder einschalten](README.md#5-die-ruhende-kampagne)).
+**Ruht.** Die Einsätze sind gebaut, stehen aber nicht im Startfenster und liefen noch nie im Spiel ([wieder einschalten](README.de.md#5-die-ruhende-kampagne)).
 
 Start im Fenster zu Beginn der Partie, mit genau einem Menschen und einem Computergegner. Aufstellung, Vorräte und Aufträge kommen aus `sim/src/campaign`.
 

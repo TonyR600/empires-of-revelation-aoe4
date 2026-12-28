@@ -1,6 +1,6 @@
 -- Prüfpartie im echten Spiel: spielt mit vier Reichen von selbst durch alle
 -- Zeitalter und schreibt "[EoR] PRUEF ..." ins Protokoll. Gehört nie in den
--- fertigen Mod, siehe README, Abschnitt "Im Spiel prüfen".
+-- fertigen Mod, siehe README.de.md, Abschnitt "Im Spiel prüfen".
 
 -- Mit "kampf" im Feld only laufen nur Vorbereitung, Kampf, Bündnis und Sieg.
 EOR_PROBE = {only = nil, step = 0, wait = 0, age = 1, ok = 0, bad = 0, pending = {}, speed = 3}
