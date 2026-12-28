@@ -147,6 +147,16 @@ $rows = foreach ($row in $rows) {
 }
 Save-Table $target @('ID', 'SourceText', 'TranslatedText') $rows
 
+# Titelbild im Spiel und im Mod-Portal, 1920 x 1080.
+$picture = Join-Path $source 'mod.png'
+$target = Join-Path $assets 'mod.png'
+if ((Test-Path -LiteralPath $target) -and (Get-FileHash $target).Hash -ne (Get-FileHash $picture).Hash -and $PSCmdlet.ShouldProcess($target, 'Ersetzen, alte Fassung sichern')) {
+    $keep = Join-Path $backup 'assets\mod.png'
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path $keep)
+    Copy-Item -LiteralPath $target -Destination $keep
+    Copy-Item -LiteralPath $picture -Destination $target
+}
+
 Write-Output "Fertig: '$name', Spielmodus '$($modes[0].BaseName)', Kennung $($id.ToString('N'))."
 Write-Output 'Weiter im Editor: Projekt neu laden, Texte in der .locdb prüfen, dann bauen.'
 if (Test-Path -LiteralPath $backup) { Write-Output "Alte Fassungen: $backup" }
