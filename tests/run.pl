@@ -85,6 +85,7 @@ workers => sub {
     start(['french', 1], ['english', 0]); Engine::click(p(1), 'free'); Engine::run(2);
     Engine::click(p(1), 'more_wood', 1); is((scalar grep { ($_->{work} // '') eq 'wood' } Engine::squads_of(p(1))), 5, 'fünf auf Holz');
     Engine::click(p(1), 'more_gold', 1); is((scalar grep { ($_->{work} // '') eq 'gold' } Engine::squads_of(p(1))), 5, 'Untätige zuerst, dann vom Holz') ; Engine::click(p(1), 'less_gold'); is((scalar grep { ($_->{work} // '') eq 'gold' } Engine::squads_of(p(1))), 4, 'einer abgezogen');
+    Engine::click(p(1), 'more_food'); is((scalar grep { ($_->{work} // '') eq 'food' } Engine::squads_of(p(1))), 1, 'Nahrung ohne die Schafe'); is(eor('errors'), 0, 'ohne Fehler');
     $w{barren} = 1; Engine::click(p(1), 'more_stone'); ok(shown('msg1_show'), 'kein Vorkommen gemeldet');
 },
 victory => sub {
@@ -133,7 +134,26 @@ rps => sub {
 },
 flock => sub { start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); Engine::run(262); is(count(p(1), 'sheep'), 3, 'Nachwuchs'); },
 auto_start => sub { start(['english', 1], ['french', 0]); Engine::run(62); is(eor('mode'), 'free', 'beginnt nach einer Minute von selbst') },
-saved => sub { start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); $w{ui} = {}; Lua::call($Lua::G{EOR_OnGameRestore}); ok($w{ui}{xaml}, 'Oberfläche nach dem Laden') },
+saved => sub { start(['english', 1], ['french', 0]); Engine::click(p(1), 'free'); $w{ui} = {}; Lua::call($Lua::G{EOR_OnGameRestore}); ok($w{ui}{xaml}, 'Oberfläche nach dem Laden');
+    Engine::run(5); my $points = sub { my ($n) = Lua::call($Lua::G{EOR_Points}, Lua::get(Lua::get($Lua::G{EOR}, S('players')), 1)); $n }; my $before = $points->();
+    my %have = %{ p(1)->{res} }; $_ = 0 for values %{ p(1)->{res} }; Lua::call($Lua::G{EOR_OnGameRestore}); Engine::run(1); $_ += 1000 for values %have; %{ p(1)->{res} } = %have; Engine::run(5); is($points->(), $before, 'Laden bringt keine Punkte');
+    p(1)->{res}{wood} += 100; Engine::run(2); is($points->(), $before + 10, 'danach zählt Abgeliefertes wieder');
+},
+# Zu zweit muss jeder Klick über das Netz, gegen den Computer wirkt er direkt.
+network => sub {
+    start(["english", 1], ["french", 1]); $w{sent} = 0; Engine::click(p(1), "free"); is($w{sent}, 1, "Klick geht durchs Netz"); is(eor("mode"), "free", "und kommt an");
+    start(["english", 1], ["french", 0]); $w{sent} = 0; Engine::click(p(1), "free"); is($w{sent}, 0, "allein ohne Netz"); is(eor("mode"), "free", "wirkt direkt");
+    ok($w{ui}{xaml} =~ m{HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,90,0,0"(?!.*start_show)}s, "Leiste liegt zuoberst");
+},
+# AoE4 vergibt die Plätze zufällig: Hier hat der Computer Platz 1.
+swapped => sub {
+    start(["french", 0], ["english", 1]); $w{local} = p(2); Engine::run(1); ok(${ shown("host_show") }, "der Mensch wählt auch auf Platz 2");
+    Engine::click(p(2), "mission3"); is(eor("mode"), "campaign", "Einsatz von Platz 2"); is(eor("errors"), 0, "ohne Fehler"); Engine::run(20); ok(!$w{over}, "läuft weiter");
+    start(["french", 0], ["english", 1]); Engine::click(p(2), "free"); is(eor("mode"), "free", "freies Spiel von Platz 2");
+},
+campaign_off => sub {
+    start(["english", 1], ["french", 0]); ok($w{ui}{xaml} !~ m{\[mission1\]|\[intro}, "keine Einsätze im Startfenster"); ok($w{ui}{xaml} =~ m{\[free\]}, "aber freies Spiel");
+},
 mission_seats => sub { start(['english', 1], ['french', 0], ['hre', 0]); Engine::click(p(1), 'mission1'); is(eor('mode'), 'wait', 'Kampagne nur zu zweit') },
 interface => sub {
     start(['english', 1], ['french', 0], ['hre', 0]); Engine::click(p(1), 'free'); my $x = $w{ui}{xaml}; my $d = $w{ui}{data};
@@ -171,7 +191,7 @@ unless (@ARGV) {
     my %lua = map { $_ => 1 } qw(print type tostring tonumber ipairs pairs pcall math table string _G import);
     # Nicht in der Konstantenliste der Doku, aber in ihren Funktionstexten oder in veröffentlichten Mods
     my %seen = map { $_ => 1 } qw(RT_Food RT_Wood RT_Gold RT_Stone ITEM_REMOVED ITEM_LOCKED ITEM_UNLOCKED ITEM_DEFAULT R_ALLY R_ENEMY WR_ELIMINATION GD_Easy GD_Normal GD_Hard GD_Expert);
-    for my $n (sort keys %Lua::READ) { next unless %{ $Lua::READ{$n} }; next if $Lua::WRITTEN{$n} || $lua{$n} || $seen{$n} || $Engine::api->{$n} || $Engine::const->{$n}; $fail++; print "FEHLER  unbekannter Name $n in ", join(', ', sort keys %{ $Lua::READ{$n} }), "\n" }
+    for my $n (sort keys %Lua::READ) { next unless %{ $Lua::READ{$n} }; next if $Lua::WRITTEN{$n} || $lua{$n} || $seen{$n} || $Engine::extra{$n} || $Engine::api->{$n} || $Engine::const->{$n}; $fail++; print "FEHLER  unbekannter Name $n in ", join(', ', sort keys %{ $Lua::READ{$n} }), "\n" }
     my @unused = grep { $Engine::api->{$_} && !$Engine::called{$_} } keys %Lua::READ; print "Nie aufgerufen: @unused\n" if @unused && $whole;
     printf "%d Funktionen aus der Doku aufgerufen\n", scalar keys %Engine::called;
 }

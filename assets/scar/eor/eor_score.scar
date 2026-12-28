@@ -29,9 +29,13 @@ end
 -- Abgeliefertes wird am Zuwachs der Vorräte gemessen. Fällt eine Ausgabe in
 -- dieselbe Sekunde, geht der Zuwachs dieser Sekunde verloren.
 function EOR_ScoreTick(p)
+	local settling = (p.settling or 0) > 0
+	if settling then
+		p.settling = p.settling - 1
+	end
 	for _, res in ipairs(EOR_RES) do
 		local have = Player_GetResource(p.id, EOR_ResType(res))
-		if have > (p.seen[res] or have) then
+		if not settling and have > (p.seen[res] or have) then
 			p.score.gathered = p.score.gathered + have - p.seen[res]
 		end
 		p.seen[res] = have

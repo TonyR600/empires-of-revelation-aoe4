@@ -2,6 +2,8 @@
 -- cardinal.scar ist das offizielle Grundgerüst: Volk, Startdorf und Zeitalter.
 import("cardinal.scar")
 -- Von AoE4: Aufgeben, Verlassen der Partie und die üblichen Meldungen.
+-- surrender.scar greift auf annihilation.scar zu und bricht ohne sie ab.
+import("winconditions/annihilation.scar")
 import("winconditions/elimination.scar")
 import("winconditions/surrender.scar")
 import("gameplay/event_cues.scar")

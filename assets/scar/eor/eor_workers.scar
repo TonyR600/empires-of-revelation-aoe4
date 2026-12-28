@@ -41,6 +41,29 @@ function EOR_PickWorker(p, res, taken)
 	return nil
 end
 
+-- Feste Vorkommen, das nächste zuerst. Schafe und Wild sind in AoE4 Trupps:
+-- Sie lassen sich nicht wie ein Strauch oder Baum als Ziel angeben. Ohne
+-- Vorrat sind Symbole für die Minikarte.
+function EOR_Deposits(p, res, pos, range)
+	local found = Misc_FindDepositsOfTypeCloseToPosition(
+		EOR_ResType(res), BP_GetEntityBlueprint("unit_villager_1_" .. p.realm), pos, range)
+	local list = {}
+	for i = 1, found ~= nil and EGroup_CountSpawned(found) or 0 do
+		local entity = EGroup_GetSpawnedEntityAt(found, i)
+		if not Entity_IsPartOfSquad(entity) and Entity_GetRemainingResourceDepositAmount(entity) > 0 then
+			local at = Entity_GetPosition(entity)
+			table.insert(list, {entity = entity, far = (at.x - pos.x) ^ 2 + (at.z - pos.z) ^ 2})
+		end
+	end
+	-- AoE4 sammelt alle Suchen in derselben Gruppe. Ungeleert stünden beim Gold
+	-- noch die Bäume der letzten Suche.
+	if found ~= nil then
+		EGroup_Clear(found)
+	end
+	table.sort(list, function(a, b) return a.far < b.far end)
+	return list
+end
+
 function EOR_MoreWorkers(p, res, count)
 	local taken = {}
 	for i = 1, count do
@@ -50,13 +73,11 @@ function EOR_MoreWorkers(p, res, count)
 		end
 		taken[Squad_GetID(squad)] = true
 		-- Erst nah beim Arbeiter suchen, dann rund um das Dorf.
-		local villager = BP_GetEntityBlueprint("unit_villager_1_" .. p.realm)
-		local found = Misc_FindDepositsOfTypeCloseToPosition(EOR_ResType(res), villager, Squad_GetPosition(squad), 40)
-		if found == nil or EGroup_CountSpawned(found) == 0 then
-			found = Misc_FindDepositsOfTypeCloseToPosition(EOR_ResType(res), villager, Player_GetStartingPosition(p.id), 90)
+		local found = EOR_Deposits(p, res, Squad_GetPosition(squad), 40)
+		if #found == 0 then
+			found = EOR_Deposits(p, res, Player_GetStartingPosition(p.id), 90)
 		end
-		local size = found ~= nil and EGroup_CountSpawned(found) or 0
-		if size == 0 then
+		if #found == 0 then
 			EOR_Say(p.index, EOR_Text("ui.msg_worker_none"))
 			return
 		end
@@ -65,7 +86,7 @@ function EOR_MoreWorkers(p, res, count)
 		SGroup_Add(group, squad)
 		local target = EGroup_CreateIfNotFound("eg_eor_source")
 		EGroup_Clear(target)
-		EGroup_Add(target, EGroup_GetSpawnedEntityAt(found, (i - 1) % math.min(size, 3) + 1))
+		EGroup_Add(target, found[(i - 1) % math.min(#found, 3) + 1].entity)
 		LocalCommand_SquadEntity(p.id, group, SCMD_Gather, target, false)
 	end
 end

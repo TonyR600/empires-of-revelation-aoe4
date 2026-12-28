@@ -121,7 +121,7 @@ foreach ($row in @(Read-Table (Join-Path $source "locdb\eor_$other.csv"))) { $kn
 $rows = foreach ($row in $rows) {
     # Titel und Beispieltexte der Vorlage haben keine Übersetzung.
     $translated = if ($known.ContainsKey($row.ID)) { $known[$row.ID] }
-        elseif ($other -eq 'en' -and $row.Notes -eq 'Mod description.') { 'Empires of Revelation as a game mode: rules, missions and rivals from our own strategy game, as far as Age of Empires IV allows.' }
+        elseif ($other -eq 'en' -and $row.Notes -eq 'Mod description.') { 'Empires of Revelation as a game mode: rules, units and rivals from our own strategy game, as far as Age of Empires IV allows.' }
         else { $row.Text }
     [pscustomobject]@{ ID = $row.ID; SourceText = $row.Text; TranslatedText = $translated }
 }

@@ -49,7 +49,9 @@ sub check {
         $ok or Lua::fail("$name: Parameter '$pn' soll $ty sein, ist " . (ref $v || $lt));
     }
 }
-sub def { my ($n, $f) = @_; $Lua::G{$n} = sub { $called{$n}++; $api->{$n} ? check($n, @_) : Lua::fail("$n steht nicht in der Doku"); $f->(@_) } }
+# Nicht in der Doku, aber der übliche Weg veröffentlichter Mods (AOE4-AdvancedGameSettings, aoe4-archon)
+our %extra = map { $_ => 1 } qw(Network_RegisterEvent Network_CallEvent);
+sub def { my ($n, $f) = @_; $Lua::G{$n} = sub { $called{$n}++; $extra{$n} ? () : $api->{$n} ? check($n, @_) : Lua::fail("$n steht nicht in der Doku"); $f->(@_) } }
 sub c { my $n = shift; $w{const}{$n} //= bless { n => $n }, 'Const' }
 sub res { my $r = $_[0]{n}; $r =~ s/^RT_//; lc $r }
 our $id = 100;
@@ -84,9 +86,10 @@ sub load_mod {
     my $scar = "$FindBin::Bin/../assets/scar";
     my %done;
     # Skripte des Spiels, die auch die Vorlage des Editors einbindet
-    my @base = qw(cardinal.scar winconditions/elimination.scar winconditions/surrender.scar gameplay/event_cues.scar gameplay/currentageui.scar);
+    my @base = qw(cardinal.scar winconditions/annihilation.scar winconditions/elimination.scar winconditions/surrender.scar gameplay/event_cues.scar gameplay/currentageui.scar);
     $Lua::G{import} = sub {
         my $f = P($_[0]); return if $done{$f}++;
+        Lua::fail("surrender.scar braucht annihilation.scar") if $f eq "winconditions/surrender.scar" && !$done{"winconditions/annihilation.scar"};
         return if grep { $f eq $_ } @base;
         open my $h, '<', "$scar/$f" or Lua::fail("import: $f fehlt"); local $/; my $src = <$h>;
         Lua::load_($src, $f)->(); return;
@@ -126,7 +129,7 @@ sub field { my $v = shift; $v = Lua::get($v, /^\d+$/ ? $_ : S($_)) for @_; P($v)
 
 sub define {
     $Lua::G{$_} = c($_) for qw(RT_Food RT_Wood RT_Gold RT_Stone CT_Personnel MUT_Addition MUT_Multiplication MAT_EntityType ITEM_REMOVED ITEM_LOCKED ITEM_UNLOCKED ITEM_DEFAULT
-        PITEM_Spawn PITEM_Upgrade R_ALLY R_ENEMY WR_ELIMINATION GD_Easy GD_Normal GD_Hard GD_Expert SCMD_Gather SCMD_Stop GE_BroadcastMessage GE_EntityKilled GE_SquadKilled);
+        PITEM_Spawn PITEM_Upgrade R_ALLY R_ENEMY WR_ELIMINATION GD_Easy GD_Normal GD_Hard GD_Expert SCMD_Gather SCMD_Stop GE_EntityKilled GE_SquadKilled);
     my $one = sub { my ($k, $f) = @_; def($k, $f) };
     my %d = (
         Core_RegisterModule => sub { $w{module} = P($_[0]); return },
@@ -138,7 +141,11 @@ sub define {
         World_GetPlayerCount => sub { scalar @{ $w{players} } }, World_GetPlayerAt => sub { $w{players}[ $_[0] - 1 ] },
         World_GetGameTime => sub { $w{time} }, World_PosInBounds => sub { my ($x, $z) = xz($_[0]); B(abs $x < 200 && abs $z < 200) },
         Game_GetLocalPlayer => sub { $w{local} }, UI_IsReplay => sub { B(0) }, UI_IsQueueModifierDown => sub { B($w{shift}) },
-        Command_PlayerBroadcastMessage => sub { fire('GE_BroadcastMessage', irgendwas => $_[0], text => $_[3]); return },
+        # Wie in AoE4: nur angemeldete Namen kommen an, gerufen als Name(Spieler, Text).
+        Network_RegisterEvent => sub { $w{network}{ P($_[0]) } = 1; return },
+        Network_CallEvent => sub { my $n = P($_[0]); Lua::fail("Ereignis $n ist nicht angemeldet") if !$w{network}{$n}; return if 2 > grep { $_->{human} } @{ $w{players} }; $w{sent}++; Lua::call($Lua::G{$n} // Lua::fail("Funktion $n fehlt"), $w{local}, $_[1]); return },
+        World_IsMultiplayerGame => sub { B((grep { $_->{human} } @{ $w{players} }) > 1) },
+        Core_GetPlayersTableEntry => sub { my $t = Lua::table(); Lua::set($t, S("id"), $_[0]); $t },
         Player_GetRaceName => sub { S($_[0]{race}) }, Player_GetDisplayName => sub { S($_[0]{name}) },
         Player_GetUIColour => sub { my $t = Lua::table(); Lua::set($t, S($_), 100) for qw(r g b a); $t },
         AI_IsAIPlayer => sub { B(!$_[0]{human}) }, AI_GetDifficulty => sub { c($_[0]{level}) }, AI_Enable => sub { $_[0]{ai} = Lua::t($_[1]) ? 1 : 0; return },
@@ -181,19 +188,22 @@ sub define {
         Squad_IsValid => sub { my $i = $_[0]; B(scalar grep { $_->{id} == $i && $_->{alive} } @{ $w{squads} }) }, Squad_GetHealthMax => sub { $_[0]{hp} }, Squad_GetPosition => sub { live($_[0]); pos_($_[0]{x}, 0, $_[0]{z}) },
         Squad_IsIdle => sub { B($_[0]{idle}) }, Squad_IsGatheringResourceType => sub { B(($_[0]{work} // '') eq res($_[1])) }, Squad_Destroy => sub { $_[0]{alive} = 0; return },
         (map { my ($k, $f) = @$_; $f . 'Group_CreateIfNotFound' => sub { $w{groups}{ $k . P($_[0]) } //= group($k, P($_[0])) }, $f . 'Group_Clear' => sub { $_[0]{m} = []; return },
-            $f . 'Group_Add' => sub { live($_[1]); push @{ $_[0]{m} }, $_[1]; return }, $f . 'Group_CountSpawned' => sub { scalar alive($_[0]) },
+            $f . 'Group_Add' => sub { live($_[1]); Lua::fail('Trupp in einer Gebäudegruppe') if $_[1]{herd}; push @{ $_[0]{m} }, $_[1]; return }, $f . 'Group_CountSpawned' => sub { scalar alive($_[0]) },
             $f . 'Group_ForEach' => sub { my ($g, $f) = @_; my $i = 0; for my $x (alive($g)) { last if Lua::t(Lua::f1(Lua::call($f, $g, ++$i, $x))) } return } } [ 'EGroup', 'E' ], [ 'SGroup', 'S' ]),
         SGroup_CreateUnique => sub { group('SGroup', ++$id) }, EGroup_GetSpawnedEntityAt => sub { (alive($_[0]))[ $_[1] - 1 ] },
         UnitEntry_DeploySquads => sub { my ($p, $g, $u, $at) = @_; my ($x, $z) = xz($at); for my $i (1 .. Lua::len($u)) { my $e = Lua::get($u, $i); my $b = Lua::get($e, S('sbp')); ref $b eq 'BP' or Lua::fail('sbp'); push @{ $g->{m} }, squad($p, $b->{n}, $x + $_, $z) for 1 .. Lua::get($e, S('numSquads')) } return },
         Cmd_Move => sub { my @t = xz($_[1]); $_->{to} = [@t], $_->{idle} = 0, $_->{last} = 'move' for alive($_[0]); return }, Cmd_AttackMove => sub { my @t = xz($_[1]); $_->{to} = [@t], $_->{idle} = 0, $_->{last} = 'attack' for alive($_[0]); return },
         LocalCommand_SquadEntity => sub { $_[0] == $w{local} or Lua::fail('nur für den eigenen Spieler'); my $e = (alive($_[3]))[0]; $_->{work} = $e->{res}, $_->{idle} = 0 for alive($_[1]); return },
         LocalCommand_Squad => sub { $_[0] == $w{local} or Lua::fail('nur für den eigenen Spieler'); $_->{work} = '', $_->{idle} = 1 for alive($_[1]); return },
-        Misc_FindDepositsOfTypeCloseToPosition => sub { my $g = group('EGroup'); my $r = res($_[0]); $g->{m} = [ map { bless { id => 1, alive => 1, res => $r }, 'Entity' } 1 .. ($w{barren} ? 0 : 2) ]; $g },
+        Misc_FindDepositsOfTypeCloseToPosition => sub { my $g = $w{deposits} //= group('EGroup'); my $r = res($_[0]); my ($x, $z) = xz($_[2]); push @{ $g->{m} }, map { bless { id => 1, alive => 1, res => $r, x => $x + 4 - $_, z => $z, herd => $r eq 'food' && $_ == 3 }, 'Entity' } 1 .. ($w{barren} ? 0 : 3); push @{ $g->{m} }, bless { id => 1, alive => 1, res => 'icon', x => $x, z => $z }, 'Entity'; $g },
+        Entity_GetRemainingResourceDepositAmount => sub { $_[0]{res} eq 'icon' ? 0 : 150 },
+        Entity_IsPartOfSquad => sub { B($_[0]{herd}) },
         Misc_GetSelectedEntities => sub { $_[0]{m} = [ @{ $w{selected} || [] } ]; return }, Misc_GetSelectedSquads => sub { $_[0]{m} = [ @{ $w{chosen} || [] } ]; return },
         Util_ScarPos => sub { pos_($_[0], 0, $_[1]) }, Util_GetPosition => sub { my ($s) = alive($_[0]); pos_($s->{x}, 0, $s->{z}) }, Util_GetPlayerOwner => sub { $_[0]{p} },
         Camera_MoveTo => sub { $w{camera} = $_[0]; return },
-        UI_CreateCommand => sub { bless { n => P($_[0]) }, 'UICommand' }, UI_CreateDataContext => sub { $_[0] },
-        UI_AddChild => sub { my $t = $_[3]; $w{ui} = { xaml => P(Lua::get($t, S('Xaml'))), data => Lua::get($t, S('DataContext')) }; return }, UI_SetDataContext => sub { $w{ui}{data} = $_[1]; return },
+        UI_CreateCommand => sub { bless { n => P($_[0]) }, 'UICommand' }, UI_CreateDataContext => sub { bless { t => $_[0] }, "UIContext" },
+        UI_AddChild => sub { my $t = $_[3]; $w{ui} = { xaml => ($w{ui}{xaml} // "") . P(Lua::get($t, S("Xaml"))), data => Lua::get($t, S("DataContext"))->{t} }; return },
+        UI_SetDataContext => sub { Lua::fail("UI_SetDataContext will die rohe Tabelle") if ref $_[1] eq "UIContext"; $w{ui}{data} = $_[1]; return },
     );
     # Laut Doku ohne Parameter, in veröffentlichten Mods mit einem Wert benutzt.
     $api->{$_} = ['StackVar v'] for qw(UI_CreateCommand UI_CreateDataContext);

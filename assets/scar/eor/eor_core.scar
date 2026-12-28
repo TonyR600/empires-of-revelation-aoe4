@@ -4,7 +4,7 @@
 -- 1. Alles, was den Spielstand ändert, läuft auf jedem Rechner gleich ab und
 --    benutzt Listen (ipairs), nie die zufällige Reihenfolge von pairs.
 -- 2. Klicks passieren nur auf einem Rechner. Sie reisen als Nachricht
---    (Command_PlayerBroadcastMessage) zu allen und wirken erst dort.
+--    (Network_CallEvent) zu allen und wirken erst dort.
 
 EOR = {
 	ready = false,
@@ -17,7 +17,6 @@ EOR = {
 	mission = nil,
 }
 
-EOR_MESSAGE_TYPE = 4711
 EOR_RES = {"food", "wood", "gold", "stone"}
 
 function EOR_Log(text)
@@ -96,6 +95,21 @@ function EOR_Seat(index)
 	return EOR.players[index]
 end
 
+-- AoE4 vergibt die Plätze zufällig: Der Computer kann Platz 1 haben. Der erste
+-- Mensch wählt die Partie und spielt den Einsatz, der andere Platz ist sein Gegner.
+function EOR_Host()
+	for _, p in ipairs(EOR.players) do
+		if p.human then
+			return p
+		end
+	end
+	return EOR.players[1]
+end
+
+function EOR_Rival()
+	return EOR_Host() == EOR.players[1] and EOR.players[2] or EOR.players[1]
+end
+
 function EOR_LocalSeat()
 	local me = Game_GetLocalPlayer()
 	for _, p in ipairs(EOR.players) do
@@ -108,17 +122,24 @@ end
 
 -- ---------------------------------------------------------------- Befehlsweg
 
--- Vom Klick zu allen Rechnern: "eor|Platz|Befehl|Wert|Wert..."
+-- Vom Klick zu allen Rechnern: "Befehl|Wert|Wert...". AoE4 ruft dort die
+-- angemeldete Funktion EOR_Message auf und nennt selbst den Absender.
 function EOR_Send(command, ...)
 	local p = EOR_LocalSeat()
 	if p == nil or UI_IsReplay() then
 		return
 	end
-	local text = "eor|" .. p.index .. "|" .. command
+	local text = command
 	for _, value in ipairs({...}) do
 		text = text .. "|" .. tostring(value)
 	end
-	Command_PlayerBroadcastMessage(p.id, p.id, EOR_MESSAGE_TYPE, text)
+	-- Gegen den Computer gibt es nur diesen Rechner, und AoE4 stellt Nachrichten
+	-- dort nicht zu. Der Befehl wirkt dann sofort.
+	if World_IsMultiplayerGame() then
+		Network_CallEvent("EOR_Message", text)
+	else
+		EOR_Message(p.id, text)
+	end
 end
 
 function EOR_Split(text, mark)
@@ -137,10 +158,11 @@ end
 
 -- Die Feldnamen des Ereignisses stehen nicht in der Doku. Gesucht wird daher
 -- das Textfeld mit unserem Kennwort.
-function EOR_OnBroadcast(context)
-	for _, value in pairs(context) do
-		if type(value) == "string" and string.sub(value, 1, 4) == "eor|" then
-			EOR_Receive(EOR_Split(value, "|"))
+function EOR_Message(player, text)
+	local entry = Core_GetPlayersTableEntry(player)
+	for _, p in ipairs(EOR.players) do
+		if entry ~= nil and p.id == entry.id then
+			EOR_Receive(p, EOR_Split(text, "|"))
 			return
 		end
 	end
@@ -148,13 +170,12 @@ end
 
 EOR_COMMANDS = {}
 
-function EOR_Receive(parts)
-	local p = EOR_Seat(tonumber(parts[2]))
-	local handler = EOR_COMMANDS[parts[3]]
+function EOR_Receive(p, parts)
+	local handler = EOR_COMMANDS[parts[1]]
 	if p == nil or handler == nil or EOR.over then
 		return
 	end
-	handler(p, parts[4], parts[5], parts[6], parts[7])
+	handler(p, parts[2], parts[3], parts[4], parts[5])
 end
 
 -- ---------------------------------------------------------- Bestandsaufnahme
@@ -291,7 +312,7 @@ function EOR_OnInit()
 		EOR_ResetDiplomacy(p)
 		EOR_ResetScore(p)
 	end
-	Rule_AddGlobalEvent(EOR_OnBroadcast, GE_BroadcastMessage)
+	Network_RegisterEvent("EOR_Message")
 	Rule_AddGlobalEvent(EOR_OnEntityKilled, GE_EntityKilled)
 	Rule_AddGlobalEvent(EOR_OnSquadKilled, GE_SquadKilled)
 	Rule_AddOneShot(EOR_Begin, 1)
@@ -308,6 +329,7 @@ function EOR_Begin()
 		EOR_ScoreStart(p)
 	end
 	EOR_Try("Karte aufdecken", FOW_RevealAll)
+	EOR_Log("Befehle " .. (World_IsMultiplayerGame() and "über das Netz" or "direkt"))
 	EOR.ready = true
 	EOR.started = World_GetGameTime()
 	EOR_StartRivals()
@@ -361,7 +383,6 @@ end
 function EOR_OnGameOver()
 	EOR.over = true
 	Rule_Remove(EOR_ProductionTick)
-	Rule_RemoveGlobalEvent(EOR_OnBroadcast)
 	Rule_RemoveGlobalEvent(EOR_OnEntityKilled)
 	Rule_RemoveGlobalEvent(EOR_OnSquadKilled)
 	EOR_UI_Refresh()
@@ -369,6 +390,11 @@ function EOR_OnGameOver()
 end
 
 -- Nach dem Laden eines Spielstands fehlt die Oberfläche, der Zustand ist da.
+-- AoE4 füllt die Vorräte erst kurz nach dem Laden wieder auf. Das ist kein
+-- Zuwachs, der Punkte bringt.
 function EOR_OnGameRestore()
+	for _, p in ipairs(EOR.players) do
+		p.settling = 3
+	end
 	EOR_UI_Create()
 end

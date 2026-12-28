@@ -1,15 +1,15 @@
 # Empires of Revelation als Mod für Age of Empires IV
 
-Ein Spielmodus, der die Regeln, Namen und die sechs Einsätze von [Empires of Revelation](https://github.com/TonyR600/empires-of-revelation) in AoE4 nachbaut. Was geht und was nicht, steht in [FEATURES.md](FEATURES.md).
+Ein Spielmodus, der die Regeln und Namen von [Empires of Revelation](https://github.com/TonyR600/empires-of-revelation) in AoE4 nachbaut. Was geht und was nicht, steht in [FEATURES.md](FEATURES.md).
 
-Der Mod ist im Content Editor **gebaut**, lief aber **noch nie im Spiel**. Auf Tonys PC sind die Schritte 1 bis 3 erledigt, weiter geht es dort mit Schritt 4.
+Der Spielmodus **läuft im Spiel**, geprüft gegen den Computer am 28.12.2026. Was noch offen ist, steht im [Prüfstand](#prüfstand). Auf Tonys PC sind die Schritte 1 bis 3 erledigt, weiter geht es dort mit Schritt 4.
 
 ## Was hier liegt
 
 | Ort | Inhalt |
 | --- | --- |
 | `assets/scar/winconditions/eor.scar` | Einstieg |
-| `assets/scar/eor/` | Regeln, Produktion, Arbeiter, Diplomatie, Punkte, Gegner, Kampagne, Oberfläche |
+| `assets/scar/eor/` | Regeln, Produktion, Arbeiter, Diplomatie, Punkte, Gegner, Oberfläche und die ruhende Kampagne |
 | `assets/locdb/` | Texte auf Deutsch und Englisch |
 | `tools/generate.pl` | erzeugt Werte, Einsätze und Texte aus `sim/src` und `game/i18n` des Hauptprojekts |
 | `tools/install.ps1` | kopiert alles in dein Editor-Projekt |
@@ -48,28 +48,23 @@ Ersetzte Dateien sichert es unter `eor-backup` im Projekt. Mit `-WhatIf` am Ende
 ## 3. Bauen
 
 1. Die `.aoe4mod` im Projektordner öffnen. Unten unter **Output** darf keine rote Zeile zu den Texten stehen. Zwei Meldungen „missing alias“ und „mecommand.lua“ sind normal.
-2. **Build → Build Mod**. Am Ende steht „Package [Archive] created“ mit einem grünen Balken.
+2. **AoE4 schließen.** Das laufende Spiel sperrt den Mod, der Editor kann ihn dann nicht ersetzen.
+3. **Build → Build Mod**. Am Ende steht „Package [Archive] created“ mit einem grünen Balken. Mit **OK** kopiert der Editor den Mod ins Spiel.
 
-Der fertige Mod liegt danach auch in `Dokumente\My Games\Age of Empires IV\mods\extension\local`, wo das Spiel ihn sucht.
+Er liegt danach in `Dokumente\My Games\Age of Empires IV\mods\extension\local`, wo das Spiel ihn sucht.
 
-## 4. Testen
+## 4. Spielen
 
-1. AoE4 starten, **Einzelspieler → Gefecht**, neue Partie anlegen, in den Einstellungen den Spielmodus **Empires of Revelation** wählen. Lokale Mods tragen einen roten Schraubenschlüssel und laufen nur ohne weitere Mitspieler.
+1. AoE4 starten, **Einzelspieler → Gefecht**, neue Partie anlegen, unter **Spielmodus** **Empires of Revelation** wählen. Lokale Mods tragen einen roten Schraubenschlüssel und laufen nur ohne weitere Mitspieler.
 2. Volk England, Frankreich, HRR oder Byzanz, ein Computergegner, eine flache Karte.
-3. Im Startfenster **Freies Spiel** oder einen Einsatz wählen. Ohne Wahl beginnt nach einer Minute das freie Spiel.
+3. Im Startfenster **Freies Spiel** oder **Schere, Stein, Papier** wählen. Ohne Wahl beginnt nach einer Minute das freie Spiel.
 4. Für das Protokoll das Spiel mit der Startoption `-dev` starten und den Editor über **Attach** verbinden. Unsere Zeilen beginnen mit `[EoR]`.
 
-Darauf achten:
+Die Leiste links verteilt Arbeiter, bestellt Truppen und startet den Aufstieg. Spielstände aus einer älteren Fassung des Mods lädt AoE4 nur mit Warnung.
 
-- Erscheinen Startfenster und Leiste rechts? Reagieren die Knöpfe?
-- Meldet der Selbsttest nach zwei Sekunden abweichende Kosten?
-- Kostet eine bestellte Einheit genau einmal?
-- Steigt das Dorfzentrum auf, und schaltet AoE4 dabei die neuen Gebäude frei?
-- Zählen besiegte Einheiten in der Rangliste?
-- Endet die Partie, wenn du aufgibst?
-- Läuft die Partie nach Speichern und Laden weiter?
+## 5. Die ruhende Kampagne
 
-## 5. Karten für die Einsätze
+Die sechs Einsätze sind gebaut, aber ausgeblendet: Erst zählt der Spielmodus. `EOR_CAMPAIGN = true` in `assets/scar/eor/eor_ui.scar` zeigt sie wieder im Startfenster. Im Spiel getestet sind sie nicht.
 
 Die Einsätze 1, 2, 4 und 6 brauchen Gelände, das ein Skript nicht malen kann. Im Editor eine **Crafted Map** mit zwei Startplätzen und mindestens 192 × 192 Metern anlegen. Unsere Koordinaten (x, z) entsprechen dort (x − 96, 96 − z), die Kartenmitte ist unser (96, 96). Fels, Wald und Vorkommen stehen im Hauptprojekt in `sim/src/campaign`. Bis dahin sind die Einsätze auf einer flachen Karte spielbar, aber leichter und ohne Engstellen.
 
@@ -81,21 +76,37 @@ Erst nach einem erfolgreichen Test und nur durch dich, denn es braucht dein Kont
 
 | Geprüft | Ergebnis |
 | --- | --- |
-| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 453 Prüfungen bestanden |
+| Regeln, Oberfläche und Einsätze in der nachgebauten Umgebung | 474 Prüfungen bestanden |
 | Funktionsnamen, Zahl und Art der Werte gegen die installierte Doku | keine Abweichung außer den begründeten Ausnahmen in `tests/engine.pl` |
 | 233 Bauplannamen gegen das installierte Spiel | alle vorhanden |
 | Installationsskript am echten Projekt des Editors | läuft, ein zweiter Lauf ändert nichts |
-| Bau im Editor, 28.12.2026 | 18 Dateien, kein Fehler. Ob der Bau die Skripte auch auf Schreibfehler prüft, ist offen |
+| Bau im Editor, 28.12.2026 | 18 Dateien, kein Fehler |
 | Texte im gebauten Mod | 174 je Sprache, Deutsch und Englisch |
-| Lauf im Spiel, allein oder im Netz | **nicht getestet** |
 
-Diese Stellen beruhen auf Annahmen und fallen im ersten Lauf am ehesten auf:
+### Im Spiel, 28.12.2026
 
-- **Oberfläche:** Aufbau und Verknüpfung der Knöpfe folgen veröffentlichten Mods, die Doku beschreibt sie nicht.
-- **Klicks im Netz:** Die Felder der Nachricht sind undokumentiert. Der Mod sucht deshalb nach seinem Kennwort.
-- **Bezahlen:** Unklar ist, ob AoE4 beim Einreihen selbst abbucht. Der Mod sieht beim ersten Mal nach.
-- **Angreifer bei besiegten Einheiten:** Feldname unbekannt. Im schlechtesten Fall fehlen diese Punkte.
-- **Zeitalter:** Ob der Aufstieg per Skript alles freischaltet, was sonst ein Wahrzeichen auslöst.
+England gegen einen Computergegner „Mittel“ (Frankreich), Karte Atacama-Wüste, kurze Partien bis etwa sechs Minuten.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Start | beide Spielarten wählbar, ohne Wahl beginnt das freie Spiel nach einer Minute |
+| Kosten | der Selbsttest findet bei 78 Werten keine Abweichung |
+| Arbeiter verteilen | + für alle vier Rohstoffe, − für Nahrung, Holz und Stein |
+| Bestellen | Preis wird genau einmal abgezogen |
+| Dauerproduktion | bildet Dorfbewohner nacheinander aus |
+| Aufstieg zum Ringwall | lässt sich vormerken, beginnt von selbst, zieht 400 Nahrung und 200 Gold ab und schaltet die Gebäude aus Zeitalter II frei |
+| Speichern und Laden | Zeitalter, Vorräte, Punkte und Leiste bleiben. Einmal standen danach drei von vier Beerensammlern still |
+| Aufgeben | die Partie endet, der Gegner gewinnt |
+
+**Noch nicht im Spiel geprüft:** Netzpartie, Kampf und Punkte dafür, Sieg über das Dorfzentrum, Zeitalter III und IV, Diplomatie, Nachschub, die drei anderen Völker, Truppen aus Kaserne, Schießstand und Stall.
+
+Was sich dabei über AoE4 gezeigt hat:
+
+- **Nachrichten:** `Network_CallEvent` kommt gegen den Computer nie an. Der Mod führt Klicks dort direkt aus.
+- **Rechte obere Ecke:** Knöpfe eines Mods bekamen dort keine Maus, links schon.
+- **Plätze:** AoE4 vergibt sie zufällig, der Computer kann Spieler 1 sein.
+- **Vorkommen:** `Misc_FindDepositsOfTypeCloseToPosition` leert seine Ergebnisgruppe nicht und liefert auch Schafe und Symbole der Minikarte.
+- **Einreihen:** kostet den Preis selbst. Der Mod erkennt das und zahlt nicht doppelt.
 
 ## Werte erneuern und prüfen
 

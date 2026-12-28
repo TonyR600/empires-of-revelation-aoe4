@@ -70,9 +70,9 @@ end
 
 -- ---------------------------------------------------------------- Partiewahl
 
--- Der erste Platz wählt. Nach einer Minute ohne Wahl beginnt das freie Spiel.
+-- Der erste Mensch wählt, AoE4 mischt die Plätze. Nach einer Minute ohne Wahl beginnt das freie Spiel.
 EOR_COMMANDS.start = function(p, mode, number)
-	if EOR.mode ~= "wait" or p.index ~= 1 then
+	if EOR.mode ~= "wait" or p ~= EOR_Host() then
 		return
 	end
 	if mode == "campaign" then
@@ -96,14 +96,14 @@ function EOR_StartFree()
 end
 
 function EOR_CanPlayMission()
-	local a, b = EOR.players[1], EOR.players[2]
+	local a, b = EOR_Host(), EOR_Rival()
 	return #EOR.players == 2 and a.human and not b.human and a.realm ~= nil and b.realm ~= nil
 end
 
 function EOR_StartMission(number)
 	local sheet = EOR_MISSIONS[number]
 	if sheet == nil or not EOR_CanPlayMission() then
-		EOR_Say(1, EOR_Text("ui.msg_mission_seats"))
+		EOR_Say(EOR_Host().index, EOR_Text("ui.msg_mission_seats"))
 		return
 	end
 	local goals = {}
@@ -111,9 +111,9 @@ function EOR_StartMission(number)
 		goals[i] = {rule = goal, count = 0, crossed = {}, arrived = {}, total = goal.target}
 	end
 	EOR.mission = {number = number, goals = goals, marks = {}}
-	local a, b = EOR.players[1], EOR.players[2]
+	local a, b = EOR_Host(), EOR_Rival()
 	if a.realm ~= sheet.realms[1] or b.realm ~= sheet.realms[2] then
-		EOR_Say(1, EOR_Text("ui.msg_mission_realm"))
+		EOR_Say(EOR_Host().index, EOR_Text("ui.msg_mission_realm"))
 	end
 	EOR_StartFree()
 	EOR.mode = "campaign"
@@ -211,7 +211,7 @@ function EOR_MarkGate()
 		return
 	end
 	EOR.mission.marks.gate = {}
-	for _, b in ipairs(EOR.players[2].buildings) do
+	for _, b in ipairs(EOR_Rival().buildings) do
 		if b.key == "gate" then
 			table.insert(EOR.mission.marks.gate, b.id)
 		end
@@ -228,7 +228,7 @@ function EOR_SettleVillages()
 		for i = 0, 2 do
 			local x = home.x * 0.45 + side.x * (12 + 7 * i)
 			local z = home.z * 0.45 + side.z * (12 + 7 * i)
-			local entity = EOR_Build(EOR.players[2], "house", x + 96, 96 - z)
+			local entity = EOR_Build(EOR_Rival(), "house", x + 96, 96 - z)
 			if entity ~= nil then
 				table.insert(ids, Entity_GetID(entity))
 			end
@@ -276,7 +276,7 @@ end
 
 function EOR_UpdateGoal(goal)
 	local rule = goal.rule
-	local me, rival = EOR.players[1], EOR.players[2]
+	local me, rival = EOR_Host(), EOR_Rival()
 	if rule.kind == "enter" or rule.kind == "arrive" then
 		local line = EOR_AREAS[rule.line]
 		local area = rule.area and EOR_AREAS[rule.area]
@@ -328,7 +328,7 @@ function EOR_CampaignTick()
 		end
 	end
 	if open == 0 then
-		EOR_Win(EOR.players[1])
+		EOR_Win(EOR_Host())
 	elseif EOR.mission.guard ~= nil then
 		EOR_GuardTick(EOR.mission.guard)
 	end
@@ -341,7 +341,7 @@ function EOR_GoalPlace(goal)
 		return EOR_Place(area.x, area.z)
 	end
 	for _, id in ipairs(EOR.mission.marks[rule.mark] or {}) do
-		local b = EOR_FindBuilding(EOR.players[2], id)
+		local b = EOR_FindBuilding(EOR_Rival(), id)
 		if b ~= nil then
 			return Entity_GetPosition(b.entity)
 		end
@@ -357,7 +357,7 @@ function EOR_LearnPosts()
 	if guard == nil then
 		return
 	end
-	for _, s in ipairs(EOR.players[2].squads) do
+	for _, s in ipairs(EOR_Rival().squads) do
 		if s.unit ~= nil and s.unit.line ~= "villager" then
 			guard.posts[s.id] = EOR_Sheet(Squad_GetPosition(s.squad))
 		end
@@ -381,7 +381,7 @@ function EOR_Order(squads, attack, sheet_pos)
 end
 
 function EOR_Intruder(center, radius)
-	for _, s in ipairs(EOR.players[1].squads) do
+	for _, s in ipairs(EOR_Host().squads) do
 		if Squad_IsValid(s.id) then
 			local pos = EOR_Sheet(Squad_GetPosition(s.squad))
 			if EOR_Distance(pos, center) < radius then
@@ -397,7 +397,7 @@ function EOR_WaveSize(level, wave)
 end
 
 function EOR_GuardTick(guard)
-	local rival, me = EOR.players[2], EOR.players[1]
+	local rival, me = EOR_Rival(), EOR_Host()
 	local rule, level, time = guard.rule, rival.level, World_GetGameTime()
 	if time < guard.think then
 		return
@@ -487,8 +487,8 @@ end
 
 -- Rekruten kosten Vorräte und erscheinen am passenden Gebäude.
 function EOR_Draft(guard, strength)
-	local rival, rule = EOR.players[2], guard.rule
-	local time, level = World_GetGameTime(), EOR.players[2].level
+	local rival, rule = EOR_Rival(), guard.rule
+	local time, level = World_GetGameTime(), EOR_Rival().level
 	if time < guard.recruit or strength >= rule.cap[level] then
 		return
 	end

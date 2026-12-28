@@ -1,10 +1,10 @@
 # Was von Empires of Revelation in Age of Empires IV geht
 
-Stand 25.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/empires-of-revelation/blob/main/docs/spielen.md) und die Regeln in `sim/src` des Hauptprojekts. Verglichen habe ich mit der SCAR-Doku, die mit dem Spiel installiert ist (`scardocs`, 2865 Funktionen).
+Stand 28.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/empires-of-revelation/blob/main/docs/spielen.md) und die Regeln in `sim/src` des Hauptprojekts. Verglichen habe ich mit der SCAR-Doku, die mit dem Spiel installiert ist (`scardocs`, 2865 Funktionen).
 
-**Noch nichts davon lief im Spiel.** Der Mod ist im Editor gebaut, die Skripte sind aber nur in einer nachgebauten Umgebung geprüft (siehe [Prüfstand](README.md#prüfstand)).
+Der Spielmodus läuft im Spiel. Selbst ausprobiert sind dort Start, Arbeiter, Produktion, der erste Aufstieg, Speichern und Aufgeben, alles andere nur in einer nachgebauten Umgebung (siehe [Prüfstand](README.md#prüfstand)).
 
-- **geht**: im Mod umgesetzt, ohne Spiel geprüft
+- **geht**: im Mod umgesetzt
 - **bringt AoE4 mit**: das Spiel hat es selbst, der Mod ändert nichts daran
 - **teilweise**: umgesetzt mit den genannten Abstrichen
 - **offen**: möglich, aber nicht gebaut
@@ -39,12 +39,12 @@ Stand 25.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/
 
 | Funktion | Urteil | Wie oder warum |
 | --- | --- | --- |
-| Dauerproduktion | geht | ∞ in der Leiste rechts, auch für mehrere Gebäude. Höchstens eine Einheit wird im Voraus bezahlt. Ein Knopf hält alles an. |
+| Dauerproduktion | geht | ∞ in der Leiste links, auch für mehrere Gebäude. Höchstens eine Einheit wird im Voraus bezahlt. Ein Knopf hält alles an. |
 | Vormerken bei fehlendem Vorrat oder Wohnraum | geht | |
 | Nachschub zur Auswahl | geht | Truppen wählen, Ziel merken, bestellen. |
 | Fünf auf einmal mit Umschalt | geht | |
 | Produktionsliste | teilweise | Zeigt Vormerkungen mit ×. Ziehen, Umordnen, Vorziehen und die drei Ansichten fehlen. |
-| Arbeiter mit einem Klick verteilen | geht | + und − je Rohstoff. Erst Untätige, dann Leute vom stärksten Rohstoff. |
+| Arbeiter mit einem Klick verteilen | geht | + und − je Rohstoff. Erst Untätige, dann Leute vom stärksten Rohstoff. Schafe und Wild lässt der Knopf aus, die schickst du von Hand. |
 | Arbeiter suchen sich selbst Folgearbeit | bringt AoE4 mit | Nach den Regeln von AoE4, nicht nach unseren. |
 
 ## Bedienung und Meldungen
@@ -76,14 +76,16 @@ Stand 25.12.2026. Grundlage sind [die erste Partie](https://github.com/TonyR600/
 | Bündnis anbieten, annehmen, kündigen mit Fristen | geht | 60 Sekunden Angebot, 30 Sekunden Kündigungsfrist und Sperre. Der Computer nimmt an, wenn ein drittes Reich vorn liegt. |
 | Punkte und Rangliste | teilweise | Gleiche Regeln. Abgeliefertes wird am Zuwachs der Vorräte gemessen, daher zählt gelegentlich etwas zu wenig. |
 | Statistik mit Verlauf und Tabellen | teilweise | Am Ende stehen Punkte in der Leiste, sonst gilt die Auswertung von AoE4. |
-| Netzpartie bis acht Spieler | teilweise | Über die Lobby von AoE4. Unsere Klicks gehen als Nachricht an alle Rechner. Mit zwei Rechnern ungetestet. |
+| Netzpartie bis acht Spieler | teilweise | Über die Lobby von AoE4. Unsere Klicks gehen dann als Nachricht an alle Rechner, gegen den Computer wirken sie direkt. Mit zwei Rechnern ungetestet. |
 | Wiedereinstieg nach Verbindungsabbruch | geht nicht | Dafür gibt es keine Funktion, es gilt das Verhalten von AoE4. |
-| Speichern und Laden | teilweise | Über AoE4. Nach dem Laden baut der Mod seine Oberfläche neu auf. Ob sein Zustand mitgespeichert wird, zeigt erst das Spiel. |
+| Speichern und Laden | teilweise | Über AoE4. Nach dem Laden baut der Mod seine Oberfläche neu auf. Zeitalter und Punkte speichert AoE4 mit. |
 | Automatisch alle fünf Minuten speichern | geht nicht | Laut Doku ist automatisches Speichern nur für die Originalkampagne da. |
 | Kartentypen mit Startwert | teilweise | Es gelten Karten und Lobby von AoE4. Unsere Kartentypen sind nicht nachgebaut. |
 | Eigene Figuren, Gebäude, Musik, Stimmen | offen | Der Mod nutzt nur, was AoE4 mitbringt. Bilder für die Oberfläche kann ein Projekt aufnehmen. Für Figuren und Klänge fand ich noch keinen Weg. |
 
 ## Kampagne
+
+**Ruht.** Die Einsätze sind gebaut, stehen aber nicht im Startfenster und liefen noch nie im Spiel ([wieder einschalten](README.md#5-die-ruhende-kampagne)).
 
 Start im Fenster zu Beginn der Partie, mit genau einem Menschen und einem Computergegner. Aufstellung, Vorräte und Aufträge kommen aus `sim/src/campaign`.
 
